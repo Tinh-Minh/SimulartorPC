@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SimPC v1.0.0 — Tải APK cho Android</title>
+  <meta name="description" content="Không gian làm việc đa cửa sổ 1–4 ô và điều khiển chuột/bàn phím 2 chế độ cho Android qua Shizuku." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="web/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="SimPC Trang chủ">
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 108 108" fill="none" aria-hidden="true">
+          <rect width="108" height="108" rx="22" fill="#161B22" stroke="#30363D" stroke-width="4" />
+          <rect x="20" y="22" width="31" height="24" rx="5" fill="#10B981" />
+          <rect x="57" y="22" width="31" height="24" rx="5" fill="#38BDF8" />
+          <rect x="20" y="52" width="31" height="18" rx="5" fill="#30363D" />
+          <rect x="57" y="52" width="31" height="18" rx="5" fill="#30363D" />
+          <rect x="20" y="78" width="68" height="6" rx="3" fill="#E6EDF3" />
+        </svg>
+        <span class="brand-name">SimPC</span>
+        <span class="version-chip">v1.0.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#modes">2 Chế độ</a>
+        <a href="#setup">Cài đặt Shizuku</a>
+        <a href="#shortcuts">Phím tắt</a>
+        <a href="https://github.com/Tinh-Minh/SimulartorPC" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero: Direct value + 1-tap APK Download + Real Android 14 Verification Stage -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>Chạy 1–4 ứng dụng song song và chơi game Android bằng chuột, bàn phím như PC</h1>
+          <p class="hero-lead">
+            Mở đồng thời nhiều game hoặc app nghe nhạc trong cùng một màn hình qua
+            <code>VirtualDisplay</code> + Shizuku, tách biệt rạch ròi Chế độ 1 (chỉ dùng chuột cho giao diện) và Chế độ 2 (xoay camera 360° + WASD đa chạm mà cảm ứng tay vẫn hoạt động bình thường).
+          </p>
+
+          <div class="download-actions">
+            <a
+              id="btnPrimaryDownload"
+              class="btn-primary"
+              href="./dist/SimPC-v1.0.0-release.apk"
+              download="SimPC-v1.0.0-release.apk"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Tải SimPC v1.0.0 (.apk)</span>
+            </a>
+
+            <a
+              class="btn-secondary"
+              href="https://github.com/Tinh-Minh/SimulartorPC/raw/main/dist/SimPC-v1.0.0-release.apk"
+              download="SimPC-v1.0.0-release.apk"
+            >
+              Link tải dự phòng (GitHub)
+            </a>
+          </div>
+
+          <dl class="apk-meta" aria-label="Thông số bản phát hành">
+            <div>
+              <dt>Dung lượng</dt>
+              <dd class="mono">11.45 MB</dd>
+            </div>
+            <div>
+              <dt>Yêu cầu hệ điều hành</dt>
+              <dd class="mono">Android 10 – 15+</dd>
+            </div>
+            <div>
+              <dt>Gói ứng dụng</dt>
+              <dd class="mono">com.simpc.app</dd>
+            </div>
+            <div>
+              <dt>Quyền cần thiết</dt>
+              <dd class="mono">Shizuku (không Root)</dd>
+            </div>
+          </dl>
+
+          <div class="checksum-bar">
+            <span class="checksum-label">SHA-256</span>
+            <code id="shaValue" class="checksum-code">99D3DC6FFFDC83BF24429646D1BC8D10308DC5359424494C73DC52D4FCE68F52</code>
+            <button id="btnCopySha" type="button" class="btn-copy" aria-label="Sao chép mã SHA-256">
+              Sao chép
+            </button>
+          </div>
+        </div>
+
+        <!-- Real Verified Screenshot Stage -->
+        <div class="preview-stage" aria-label="Ảnh chụp thực tế trên Android 14">
+          <div class="stage-frame">
+            <img
+              id="stageImage"
+              src="web/screenshots/grid-2x2.png"
+              alt="SimPC chạy đồng thời 4 ứng dụng trong lưới 2x2 trên Android 14"
+              width="1920"
+              height="1080"
+            />
+          </div>
+          <p id="stageCaption" class="stage-caption">
+            Ảnh chụp kiểm chứng thực tế trên máy ảo Android 14 + Shizuku: 4 ứng dụng chạy song song trong lưới 2×2.
+          </p>
+          <div class="stage-tabs" role="tablist" aria-label="Chọn ảnh xem trước">
+            <button type="button" role="tab" class="stage-tab is-active" aria-selected="true"
+              data-src="web/screenshots/grid-2x2.png"
+              data-caption="Ảnh chụp kiểm chứng thực tế trên máy ảo Android 14 + Shizuku: 4 ứng dụng chạy song song trong lưới 2×2.">
+              Lưới 4 ô (2×2)
+            </button>
+            <button type="button" role="tab" class="stage-tab" aria-selected="false"
+              data-src="web/screenshots/keymap-editor.png"
+              data-caption="Trình chỉnh phím kéo-thả trực quan phủ trực tiếp lên ứng dụng đang chạy, lưu cấu hình JSON riêng từng game.">
+              Chỉnh phím kéo-thả
+            </button>
+            <button type="button" role="tab" class="stage-tab" aria-selected="false"
+              data-src="web/screenshots/mode2-game.png"
+              data-caption="Chế độ 2 (Game) kích hoạt viền xanh ngọc, khóa chuột xoay camera 360° và hiển thị HUD gợi ý mờ.">
+              Chế độ 2 • Game
+            </button>
+            <button type="button" role="tab" class="stage-tab" aria-selected="false"
+              data-src="web/screenshots/split-2h.png"
+              data-caption="Bố cục 2 ngang (2H) chạy song song 2 màn hình độc lập, đổi nhanh sang 1 Ô, 2V, 1+2 hoặc 2×2.">
+              2 ô ngang (2H)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core 2-Mode Separation -->
+    <section id="modes" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Tách biệt rõ ràng 2 chế độ điều khiển</h2>
+          <p>Chuyển đổi tức thì bằng phím <code>F1</code>, <code>Right Alt</code>, <code>Ctrl + ~</code> hoặc nút trên thanh tác vụ.</p>
+        </div>
+
+        <div class="modes-grid">
+          <article class="mode-panel mode-panel--ui">
+            <div class="mode-header">
+              <span class="mode-dot mode-dot--ui" aria-hidden="true"></span>
+              <h3>Chế độ 1 — Giao diện PC (UI)</h3>
+            </div>
+            <ul class="feature-list">
+              <li>Con trỏ chuột hiện bình thường để bấm thanh tác vụ, đổi bố cục <code>1 Ô / 2H / 2V / 1+2 / 2×2</code> và mở app.</li>
+              <li><strong>Game hoàn toàn không nhận chuột và bàn phím</strong> ở chế độ này — tránh bấm nhầm khi thao tác giao diện.</li>
+              <li>Cảm ứng bằng tay trên các ô ứng dụng vẫn hoạt động bình thường.</li>
+            </ul>
+          </article>
+
+          <article class="mode-panel mode-panel--game">
+            <div class="mode-header">
+              <span class="mode-dot mode-dot--game" aria-hidden="true"></span>
+              <h3>Chế độ 2 — Chơi Game PC</h3>
+            </div>
+            <ul class="feature-list">
+              <li>Bật <code>Pointer Capture</code> để xoay camera 360° liên tục bằng chuột (tự động re-center khi chạm biên vùng xoay).</li>
+              <li>Ánh xạ WASD di chuyển, <code>Shift</code> bứt tốc, LMB/RMB/MMB, cuộn chuột và phím tùy chỉnh thành đa chạm 10 ngón.</li>
+              <li><strong>Cảm ứng màn hình vẫn chạy song song bình thường</strong> — vừa chơi game ở Ô #1 vừa chạm tay điều khiển app nhạc ở Ô #2.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step-by-step Phone Installation -->
+    <section id="setup" class="section section--tinted">
+      <div class="container">
+        <div class="section-head">
+          <h2>Cài đặt trên điện thoại (iQOO / Android 10–15+)</h2>
+          <p>Thực hiện 4 bước dưới đây một lần đầu tiên; sau khi khởi động lại điện thoại chỉ cần bật lại dịch vụ Shizuku.</p>
+        </div>
+
+        <ol class="steps-list">
+          <li class="step-item">
+            <span class="step-num mono">1</span>
+            <div class="step-body">
+              <h3>Cài APK SimPC và Shizuku</h3>
+              <p>
+                Tải file <code>SimPC-v1.0.0-release.apk</code> ở nút phía trên và cài đặt. Sau đó cài thêm
+                <a href="https://github.com/RikkaApps/Shizuku/releases" target="_blank" rel="noopener noreferrer">Shizuku chính thức từ GitHub</a>
+                (hoặc Google Play).
+              </p>
+            </div>
+          </li>
+
+          <li class="step-item">
+            <span class="step-num mono">2</span>
+            <div class="step-body">
+              <h3>Bật Gỡ lỗi không dây &amp; khởi động Shizuku</h3>
+              <p>
+                Vào <strong>Cài đặt → Giới thiệu điện thoại</strong>, chạm 7 lần vào <em>Số bản dựng</em> để mở Tùy chọn nhà phát triển. Bật <strong>Gỡ lỗi không dây (Wireless debugging)</strong>, mở app Shizuku để bắt cặp (Pairing) và nhấn <strong>Start</strong>.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-item">
+            <span class="step-num mono">3</span>
+            <div class="step-body">
+              <h3>Cấp quyền trong SimPC</h3>
+              <p>
+                Mở <strong>SimPC</strong>, chạm vào nút trạng thái <strong>Shizuku</strong> ở góc dưới bên phải thanh tác vụ → bấm <strong>Xin quyền / Kết nối</strong> và bấm <strong>Bật cờ Đa cửa sổ</strong>.
+              </p>
+            </div>
+          </li>
+
+          <li class="step-item">
+            <span class="step-num mono">4</span>
+            <div class="step-body">
+              <h3>Căn phím cho từng game 1 lần rồi lưu JSON</h3>
+              <p>
+                Mở game vào Ô #1 → bấm <strong>Chỉnh phím</strong> → nạp mẫu khởi đầu (FPS / MOBA / ARPG / Bóng đá) → kéo từng nút khớp vị trí trên màn hình của bạn → bấm <strong>Lưu JSON</strong> → nhấn <code>F1</code> vào Chế độ 2 để chơi.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Hotkey Cheatsheet + Honest Limitations -->
+    <section id="shortcuts" class="section">
+      <div class="container bottom-grid">
+        <div>
+          <h2>Phím tắt trên bàn phím rời</h2>
+          <table class="shortcut-table">
+            <thead>
+              <tr>
+                <th>Phím tắt</th>
+                <th>Chức năng</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><kbd>F1</kbd> / <kbd>R-Alt</kbd> / <kbd>Ctrl</kbd>+<kbd>~</kbd></td>
+                <td>Chuyển đổi nhanh Chế độ 1 (UI) ↔ Chế độ 2 (Game)</td>
+              </tr>
+              <tr>
+                <td><kbd>ESC</kbd></td>
+                <td>Thoát ngay Chế độ 2 về Chế độ 1 và nhả toàn bộ phím ảo</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>Tab</kbd></td>
+                <td>Chuyển nhanh ô ứng dụng đang được chọn (#1 → #4)</td>
+              </tr>
+              <tr>
+                <td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> + <kbd>Shift</kbd></td>
+                <td>Di chuyển joystick ảo (giữ Shift mở rộng bán kính chạy nhanh)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <aside class="notice-box" aria-label="Lưu ý quan trọng">
+          <h2>Lưu ý quan trọng trước khi chơi</h2>
+          <ul class="notice-list">
+            <li>
+              <strong>Rủi ro chống gian lận (Anti-Cheat):</strong> Các game online như Free Fire, PUBG Mobile, Liên Quân, Genshin Impact có thể phát hiện công cụ chèn cảm ứng và khóa tài khoản. Nên kiểm tra trước bằng tài khoản phụ.
+            </li>
+            <li>
+              <strong>Màn hình đen (<code>FLAG_SECURE</code>) hoặc ROM hãng:</strong> Nếu một game hiển thị đen trong <code>VirtualDisplay</code> hoặc tự tạm dừng khi đổi cửa sổ, hãy bấm biểu tượng <strong>Freeform</strong> ngay trên thanh tiêu đề ô đó để dùng chế độ cửa sổ dự phòng.
+            </li>
+            <li>
+              <strong>Tình trạng kiểm thử:</strong> Bản v1.0.0 đã kiểm chứng tự động 16/16 unit test và chạy thật 4 ứng dụng song song trên máy ảo Android 14 + Shizuku; chưa kiểm chứng trực tiếp trên phần cứng iQOO Z10 Turbo Pro.
+            </li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>SimPC v1.0.0 — Mã nguồn mở tại <a href="https://github.com/Tinh-Minh/SimulartorPC" target="_blank" rel="noopener noreferrer">Tinh-Minh/SimulartorPC</a></span>
+      <span class="mono">Kotlin • MinSDK 29 • TargetSDK 35</span>
+    </div>
+  </footer>
+
+  <script src="web/app.js"></script>
+</body>
+</html>
+
