@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Fits strictly within Android's 66dp adaptive icon safe circle (x=28..80, y=31..77) -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M31,33h20c1.7,0 3,1.3 3,3v14c0,1.7 -1.3,3 -3,3H31c-1.7,0 -3,-1.3 -3,-3V36c0,-1.7 1.3,-3 3,-3z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M59,33h18c1.7,0 3,1.3 3,3v14c0,1.7 -1.3,3 -3,3H59c-1.7,0 -3,-1.3 -3,-3V36c0,-1.7 1.3,-3 3,-3z" />
+    <path
+        android:fillColor="#30363D"
+        android:pathData="M31,56h20c1.7,0 3,1.3 3,3v9c0,1.7 -1.3,3 -3,3H31c-1.7,0 -3,-1.3 -3,-3v-9c0,-1.7 1.3,-3 3,-3z" />
+    <path
+        android:fillColor="#30363D"
+        android:pathData="M59,56h18c1.7,0 3,1.3 3,3v9c0,1.7 -1.3,3 -3,3H59c-1.7,0 -3,-1.3 -3,-3v-9c0,-1.7 1.3,-3 3,-3z" />
+    <!-- Taskbar strip -->
+    <path
+        android:fillColor="#E6EDF3"
+        android:pathData="M30,74h48c0.9,0 1.5,0.6 1.5,1.5v1c0,0.9 -0.6,1.5 -1.5,1.5H30c-0.9,0 -1.5,-0.6 -1.5,-1.5v-1c0,-0.9 0.6,-1.5 1.5,-1.5z" />
+</vector>

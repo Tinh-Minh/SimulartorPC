@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SimPC</string>
+    <string name="mode_1_short">Chế độ 1 • UI</string>
+    <string name="mode_2_short">Chế độ 2 • Game</string>
+    <string name="taskbar_apps">Ứng dụng</string>
+    <string name="taskbar_edit_keys">Chỉnh phím</string>
+    <string name="taskbar_hud_toggle">HUD</string>
+    <string name="tile_empty_title">Ô trống</string>
+    <string name="tile_empty_subtitle">Chọn game hoặc ứng dụng (nhạc, trình duyệt...) để chạy trực tiếp trong ô này</string>
+    <string name="tile_pick_app">Chọn ứng dụng</string>
+    <string name="tile_try_freeform">Mở cửa sổ nổi (Freeform)</string>
+    <string name="shizuku_not_installed">Chưa cài Shizuku</string>
+    <string name="shizuku_not_running">Shizuku chưa chạy</string>
+    <string name="shizuku_need_perm">Cấp quyền Shizuku</string>
+    <string name="shizuku_connecting">Đang kết nối...</string>
+    <string name="shizuku_connected">Shizuku: Sẵn sàng</string>
+    <string name="mode1_mouse_blocked_hint">Đang ở Chế độ 1 (UI) — game không nhận chuột/phím. Nhấn F1 hoặc chọn Chế độ 2 để chơi game.</string>
+    <string name="mode2_entered_hint">Chế độ 2 (Game) đang bật cho Ô #%1$d — Nhấn F1 hoặc ESC để về Chế độ 1 (UI).</string>
+    <string name="mode1_entered_hint">Đã chuyển về Chế độ 1 (Giao diện PC) — chuột điều khiển thanh tác vụ, không gửi vào game.</string>
+</resources>
+
