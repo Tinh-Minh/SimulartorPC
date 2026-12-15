@@ -1,0 +1,23 @@
+# Gradle & Build
+.gradle/
+build/
+**/build/
+local.properties
+.tools/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Android Studio / Signing
+*.jks
+*.keystore
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Keep release APK in dist/ for direct phone download via Git; skip duplicate debug APK
+dist/*-debug.apk
+
