@@ -197,6 +197,8 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
                 showTransientBanner(res.message)
             }
         }
+        // Refresh installed apps quietly so newly installed Winlator / games appear immediately
+        loadInstalledApps()
     }
 
     override fun onStop() {
@@ -519,6 +521,22 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
                 windowViews.values.forEach { it.commitCurrentTextureToVirtualDisplay() }
             }
             showTransientBanner("Đã xếp gọn các cửa sổ (vẫn kéo 8 mép thu phóng tự do được)")
+        }
+
+        binding.btnPcExeLauncher.setOnClickListener {
+            hideStartMenu()
+            if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+                switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
+            }
+            PcExeDialog.show(
+                activity = this,
+                installedAppsProvider = { allInstalledApps },
+                updateManager = updateManager,
+                shellServiceProvider = { shizukuBridge.service },
+                onLaunchInSimPcWindow = { app -> openAppInFloatingWindow(app) },
+                onAppsReloadRequested = { loadInstalledApps() },
+                onPendingSystemInstall = { apkFile -> pendingSystemInstallApk = apkFile }
+            )
         }
 
         binding.btnMode1Ui.setOnClickListener {

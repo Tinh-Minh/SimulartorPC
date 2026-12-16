@@ -134,7 +134,8 @@ class AppUpdateManager(
      */
     suspend fun installViaShizuku(
         apkFile: File,
-        shellService: ISimPcShellService?
+        shellService: ISimPcShellService?,
+        relaunchComponent: String = "${context.packageName}/.ui.MainActivity"
     ): InstallOutcome = withContext(Dispatchers.IO) {
         if (shellService == null) {
             return@withContext InstallOutcome.FallbackToSystemInstaller("Shizuku chưa kết nối")
@@ -146,7 +147,6 @@ class AppUpdateManager(
         var pfd: ParcelFileDescriptor? = null
         try {
             pfd = ParcelFileDescriptor.open(apkFile, ParcelFileDescriptor.MODE_READ_ONLY)
-            val relaunchComponent = "${context.packageName}/.ui.MainActivity"
             val result = shellService.installApkFromFd(pfd, apkFile.length(), relaunchComponent)
             if (result != null && result.startsWith("OK")) {
                 InstallOutcome.ShizukuSucceeded

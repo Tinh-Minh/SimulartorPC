@@ -60,7 +60,8 @@ class InstalledAppRepository(private val context: Context) {
         private val KNOWN_GAME_HINTS = listOf(
             "garena", "freefire", "pubg", "ig", "tencent", "riotgames",
             "mihoyo", "hoyoverse", "genshin", "konami", "ea.gp.fifamobile",
-            "mojang", "minecraft", "supercell", "mobilelegends", "activision"
+            "mojang", "minecraft", "supercell", "mobilelegends", "activision",
+            "dragonboy", "ngocrong", "teamobi"
         )
     }
 }

@@ -1,13 +1,13 @@
 {
-  "versionCode": 6,
-  "versionName": "2.3.0",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v2.3.0-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v2.3.0-release.apk",
-  "sha256": "C49935D2E8332A464CC3CD822490B94B2B73BC9DAF5A7D39E37068115073EA75",
-  "sizeBytes": 12159504,
+  "versionCode": 7,
+  "versionName": "2.4.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v2.4.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v2.4.0-release.apk",
+  "sha256": "CC4AEC9CE16166E09A9C1ED7BAAE20D1D6B9F63262B91DADF44E6C27B808E4B2",
+  "sizeBytes": 12184396,
   "changelog": [
-    "Tự kiểm tra và hiện thông báo cập nhật ngay khi mở SimPC",
-    "Tải xuống có thanh tiến trình và tự xác thực mã toàn vẹn SHA-256",
-    "Cài đặt 1 chạm qua Shizuku tự động mở lại app (hoặc tự chuyển trình cài Android nếu chưa bật Shizuku)"
+    "Thêm nút EXE trên thanh Taskbar để chạy phần mềm/game Windows (.exe) ngay từ SimPC",
+    "Tích hợp tải & tự cài 1 chạm Winlator 11.3 chính chủ (hỗ trợ Vortek Vulkan 1.3 cho Adreno 825)",
+    "Tự quét file .exe/.zip trong thư mục Download (ổ D:\\) và hướng dẫn treo nhiều tab Ngọc Rồng Online (DragonBoy.exe + QLTK.exe)"
   ]
 }

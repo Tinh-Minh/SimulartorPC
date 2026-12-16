@@ -298,6 +298,22 @@
             android:src="@drawable/ic_snap"
             app:tint="@color/text_primary" />
 
+        <!-- Windows .EXE PC Runner Shortcut (Winlator 11.3 / Multi-tab NRO PC) -->
+        <TextView
+            android:id="@+id/btnPcExeLauncher"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_pill_neutral"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:text="EXE"
+            android:textColor="@color/accent_ui"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
         <View
             android:layout_width="1dp"
             android:layout_height="20dp"
