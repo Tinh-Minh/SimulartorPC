@@ -75,16 +75,43 @@ class TileSession(
         currentSurface = surface
         val dpi = computeTileDensity(width, height)
 
-        // If display already exists, resize and re-attach surface instead of recreating
+        // If display already exists, handle surface re-attach or layout resize
         if (snapshot.displayId > 0) {
+            val majorResize = kotlin.math.abs(snapshot.width - width) > 20 ||
+                kotlin.math.abs(snapshot.height - height) > 20
+
             when (snapshot.backend) {
                 DisplayBackend.SHELL_VIRTUAL_DISPLAY -> {
-                    val resized = runCatching {
-                        shellService?.setVirtualDisplaySurface(snapshot.displayId, surface)
-                        shellService?.resizeVirtualDisplay(snapshot.displayId, width, height, dpi) ?: false
+                    // On Android 13-15, VirtualDisplay.resize() can leave InputDispatcher's
+                    // DisplayViewport stuck at the old dimensions, causing touch offset/scaling bugs.
+                    // On a major layout resize (e.g. 2H -> 2x2 or screen rotation), recreate the
+                    // VirtualDisplay cleanly and move the existing task onto the fresh displayId.
+                    if (majorResize && snapshot.hasApp && shellService != null) {
+                        val pkg = snapshot.packageName
+                        val act = snapshot.activityName
+                        releaseDisplayOnly(shellService)
+                        val recreated = ensureDisplayCreated(surface, width, height, dpi, shellService)
+                        if (recreated.displayId > 0 && !pkg.isNullOrBlank()) {
+                            runCatching {
+                                shellService.launchAppOnDisplay(pkg, act ?: "", recreated.displayId)
+                            }
+                            snapshot = recreated.copy(
+                                errorMessage = null,
+                                statusMessage = "Display #${recreated.displayId} (${recreated.width}×${recreated.height})"
+                            )
+                        }
+                        return snapshot
+                    }
+
+                    val attached = runCatching {
+                        shellService?.setVirtualDisplaySurface(snapshot.displayId, surface) ?: false
                     }.getOrDefault(false)
-                    if (resized) {
-                        snapshot = snapshot.copy(width = width, height = height, densityDpi = dpi)
+
+                    if (attached) {
+                        val live = runCatching { shellService?.getDisplayMetrics(snapshot.displayId) }.getOrNull()
+                        val actualW = if (live != null && live.size >= 2 && live[0] > 0) live[0] else width
+                        val actualH = if (live != null && live.size >= 2 && live[1] > 0) live[1] else height
+                        snapshot = snapshot.copy(width = actualW, height = actualH, densityDpi = dpi)
                         return snapshot
                     }
                     // Shell service may have restarted; recreate cleanly below
@@ -96,7 +123,9 @@ class TileSession(
                     if (vd != null) {
                         runCatching {
                             vd.surface = surface
-                            vd.resize(width, height, dpi)
+                            if (majorResize) {
+                                vd.resize(width, height, dpi)
+                            }
                         }
                         snapshot = snapshot.copy(width = width, height = height, densityDpi = dpi)
                         return snapshot

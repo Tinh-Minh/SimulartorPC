@@ -2,6 +2,8 @@ package com.simpc.app.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Point
+import android.hardware.display.DisplayManager
 import android.util.AttributeSet
 import android.view.InputDevice
 import android.view.LayoutInflater
@@ -16,6 +18,8 @@ import com.simpc.app.databinding.ViewTileWindowBinding
 import com.simpc.app.display.DisplayBackend
 import com.simpc.app.display.TileSnapshot
 import com.simpc.app.input.ControlMode
+import com.simpc.app.input.DisplayCoordinateMapper
+import com.simpc.app.input.DisplayPoint
 import com.simpc.app.keymap.KeyButtonConfig
 import com.simpc.app.keymap.KeymapProfile
 
@@ -68,6 +72,13 @@ class TileWindowView @JvmOverloads constructor(
     private var currentSnapshot: TileSnapshot = TileSnapshot(tileIndex = 0)
     private var currentControlMode: ControlMode = ControlMode.MODE_1_UI
     private var isEditingKeymap: Boolean = false
+    private val displayManager: DisplayManager? =
+        context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+
+    // Cached live display geometry sampled at ACTION_DOWN for zero-lag consistent gesture mapping
+    private var gestureDisplayWidth: Int = 1
+    private var gestureDisplayHeight: Int = 1
+    private var gestureDisplayRotation: Int = Surface.ROTATION_0
 
     init {
         setupSurfaceCallbacks()
@@ -179,46 +190,82 @@ class TileWindowView @JvmOverloads constructor(
             // Physical touchscreen input: ALWAYS works normally in BOTH Mode 1 and Mode 2!
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 listener?.onTileFocused(tileIndex)
+                refreshGestureDisplayGeometry()
             }
 
             if (!currentSnapshot.hasDisplay) return@setOnTouchListener true
 
             val vw = view.width.coerceAtLeast(1).toFloat()
             val vh = view.height.coerceAtLeast(1).toFloat()
-            val dw = currentSnapshot.width.coerceAtLeast(1).toFloat()
-            val dh = currentSnapshot.height.coerceAtLeast(1).toFloat()
+
+            fun mapPoint(pointerIndex: Int): DisplayPoint {
+                return DisplayCoordinateMapper.mapViewToDisplay(
+                    viewX = event.getX(pointerIndex),
+                    viewY = event.getY(pointerIndex),
+                    viewWidth = vw,
+                    viewHeight = vh,
+                    displayWidth = gestureDisplayWidth,
+                    displayHeight = gestureDisplayHeight,
+                    displayRotation = gestureDisplayRotation
+                )
+            }
 
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                     val idx = event.actionIndex
                     val pid = event.getPointerId(idx)
-                    val dx = (event.getX(idx) / vw) * dw
-                    val dy = (event.getY(idx) / vh) * dh
-                    listener?.onPhysicalTouch(tileIndex, MotionEvent.ACTION_DOWN, pid, dx, dy)
+                    val pt = mapPoint(idx)
+                    listener?.onPhysicalTouch(tileIndex, MotionEvent.ACTION_DOWN, pid, pt.x, pt.y)
                 }
 
                 MotionEvent.ACTION_MOVE -> {
                     for (i in 0 until event.pointerCount) {
                         val pid = event.getPointerId(i)
-                        val dx = (event.getX(i) / vw) * dw
-                        val dy = (event.getY(i) / vh) * dh
-                        listener?.onPhysicalTouch(tileIndex, MotionEvent.ACTION_MOVE, pid, dx, dy)
+                        val pt = mapPoint(i)
+                        listener?.onPhysicalTouch(tileIndex, MotionEvent.ACTION_MOVE, pid, pt.x, pt.y)
                     }
                 }
 
                 MotionEvent.ACTION_POINTER_UP -> {
                     val idx = event.actionIndex
                     val pid = event.getPointerId(idx)
-                    val dx = (event.getX(idx) / vw) * dw
-                    val dy = (event.getY(idx) / vh) * dh
-                    listener?.onPhysicalTouch(tileIndex, MotionEvent.ACTION_UP, pid, dx, dy)
+                    val pt = mapPoint(idx)
+                    listener?.onPhysicalTouch(tileIndex, MotionEvent.ACTION_MOVE, pid, pt.x, pt.y)
+                    listener?.onPhysicalTouch(tileIndex, MotionEvent.ACTION_UP, pid, pt.x, pt.y)
                 }
 
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                MotionEvent.ACTION_UP -> {
+                    val idx = event.actionIndex
+                    val pid = event.getPointerId(idx)
+                    val pt = mapPoint(idx)
+                    listener?.onPhysicalTouch(tileIndex, MotionEvent.ACTION_MOVE, pid, pt.x, pt.y)
+                    listener?.onPhysicalTouchAllReleased(tileIndex)
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
                     listener?.onPhysicalTouchAllReleased(tileIndex)
                 }
             }
             true
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun refreshGestureDisplayGeometry() {
+        val displayId = currentSnapshot.displayId
+        val fallbackW = currentSnapshot.width.coerceAtLeast(1)
+        val fallbackH = currentSnapshot.height.coerceAtLeast(1)
+        val liveDisplay = if (displayId > 0) displayManager?.getDisplay(displayId) else null
+        if (liveDisplay != null) {
+            val pt = Point()
+            runCatching { liveDisplay.getRealSize(pt) }
+            gestureDisplayWidth = if (pt.x > 0) pt.x else fallbackW
+            gestureDisplayHeight = if (pt.y > 0) pt.y else fallbackH
+            gestureDisplayRotation = liveDisplay.rotation
+        } else {
+            gestureDisplayWidth = fallbackW
+            gestureDisplayHeight = fallbackH
+            gestureDisplayRotation = Surface.ROTATION_0
         }
     }
 

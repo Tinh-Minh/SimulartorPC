@@ -262,14 +262,14 @@ class SimPcShellService() : ISimPcShellService.Stub() {
         val safeName = name ?: "SimPC_${System.currentTimeMillis()}"
         val safeDpi = densityDpi.coerceIn(120, 640)
 
-        // Progressive flag fallback from fullest trusted display down to Android 15 QPR-safe public display
+        // Progressive flag fallback WITHOUT FLAG_ROTATES_WITH_CONTENT so apps stay locked 1:1
+        // to the tile's SurfaceView aspect ratio and touch coordinates never rotate 90° out of sync.
         val flagTiers = listOf(
             "TIER1_TRUSTED" to (
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
                     FLAG_SUPPORTS_TOUCH or
-                    FLAG_ROTATES_WITH_CONTENT or
                     FLAG_DESTROY_CONTENT_ON_REMOVAL or
                     FLAG_TRUSTED or
                     FLAG_OWN_FOCUS
@@ -279,7 +279,6 @@ class SimPcShellService() : ISimPcShellService.Stub() {
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
                     FLAG_SUPPORTS_TOUCH or
-                    FLAG_ROTATES_WITH_CONTENT or
                     FLAG_DESTROY_CONTENT_ON_REMOVAL
                 ),
             "TIER3_TOUCH_BASIC" to (
@@ -461,6 +460,19 @@ class SimPcShellService() : ISimPcShellService.Stub() {
         if (command.isNullOrBlank()) return ""
         val res = execCommand(arrayOf("sh", "-c", command))
         return res.output
+    }
+
+    @Suppress("DEPRECATION")
+    override fun getDisplayMetrics(displayId: Int): IntArray {
+        val vd = virtualDisplays[displayId] ?: return intArrayOf(0, 0, 0)
+        return try {
+            val display = vd.display
+            val pt = android.graphics.Point()
+            display.getRealSize(pt)
+            intArrayOf(pt.x, pt.y, display.rotation)
+        } catch (_: Throwable) {
+            intArrayOf(0, 0, 0)
+        }
     }
 
     private fun resolveLauncherComponent(packageName: String): String? {

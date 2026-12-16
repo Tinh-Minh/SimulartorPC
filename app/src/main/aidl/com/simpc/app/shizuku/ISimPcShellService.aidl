@@ -33,5 +33,7 @@ interface ISimPcShellService {
     boolean enableMultiWindowFlags() = 12;
 
     String runShellCommand(String command) = 13;
+
+    int[] getDisplayMetrics(int displayId) = 14;
 }
 
