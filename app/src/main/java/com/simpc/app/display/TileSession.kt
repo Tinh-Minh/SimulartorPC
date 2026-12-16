@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.Surface
 import com.simpc.app.apps.InstalledAppInfo
+import com.simpc.app.desktop.DexDpiScale
 import com.simpc.app.shizuku.ISimPcShellService
 
 enum class DisplayBackend {
@@ -48,15 +49,19 @@ class TileSession(
     private var appOwnedVirtualDisplay: VirtualDisplay? = null
     private var currentSurface: Surface? = null
 
+    @Volatile
+    var dpiScale: DexDpiScale = DexDpiScale.COMPACT
+
     fun computeTileDensity(width: Int, height: Int): Int {
         val baseDpi = context.resources.displayMetrics.densityDpi
         val minDim = minOf(width, height)
-        // Scale DPI proportionally for smaller split tiles so game/app UI remains legible & playable
-        return when {
-            minDim < 420 -> (baseDpi * 0.55f).toInt().coerceIn(160, 260)
-            minDim < 720 -> (baseDpi * 0.72f).toInt().coerceIn(200, 320)
-            else -> (baseDpi * 0.85f).toInt().coerceIn(240, 420)
+        val sizeFactor = when {
+            minDim < 420 -> 0.85f
+            minDim < 720 -> 0.95f
+            else -> 1.0f
         }
+        val target = (baseDpi * dpiScale.multiplier * sizeFactor).toInt()
+        return target.coerceIn(dpiScale.minDpi, dpiScale.maxDpi)
     }
 
     /**
@@ -75,10 +80,11 @@ class TileSession(
         currentSurface = surface
         val dpi = computeTileDensity(width, height)
 
-        // If display already exists, handle surface re-attach or layout resize
+        // If display already exists, handle surface re-attach or layout/DPI resize
         if (snapshot.displayId > 0) {
             val majorResize = kotlin.math.abs(snapshot.width - width) > 20 ||
-                kotlin.math.abs(snapshot.height - height) > 20
+                kotlin.math.abs(snapshot.height - height) > 20 ||
+                kotlin.math.abs(snapshot.densityDpi - dpi) > 10
 
             when (snapshot.backend) {
                 DisplayBackend.SHELL_VIRTUAL_DISPLAY -> {

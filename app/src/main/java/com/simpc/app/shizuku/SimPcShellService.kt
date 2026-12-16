@@ -262,17 +262,21 @@ class SimPcShellService() : ISimPcShellService.Stub() {
         val safeName = name ?: "SimPC_${System.currentTimeMillis()}"
         val safeDpi = densityDpi.coerceIn(120, 640)
 
-        // Progressive flag fallback WITHOUT FLAG_ROTATES_WITH_CONTENT so apps stay locked 1:1
-        // to the tile's SurfaceView aspect ratio and touch coordinates never rotate 90° out of sync.
+        // Progressive flag fallback:
+        // - WITHOUT FLAG_ROTATES_WITH_CONTENT (prevents 90-degree touch desync).
+        // - WITH FLAG_TRUSTED | FLAG_OWN_FOCUS | FLAG_STEAL_TOP_FOCUS_DISABLED on Tier 1:
+        //   The game keeps its own focus (never pauses), while AOSP forbids the VirtualDisplay
+        //   from EVER stealing top keyboard/mouse/PointerCapture focus away from MainActivity (displayId=0)!
         val flagTiers = listOf(
-            "TIER1_TRUSTED" to (
+            "TIER1_TRUSTED_NO_STEAL" to (
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
                     FLAG_SUPPORTS_TOUCH or
                     FLAG_DESTROY_CONTENT_ON_REMOVAL or
                     FLAG_TRUSTED or
-                    FLAG_OWN_FOCUS
+                    FLAG_OWN_FOCUS or
+                    FLAG_STEAL_TOP_FOCUS_DISABLED
                 ),
             "TIER2_TOUCH_NO_TRUSTED" to (
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
@@ -526,6 +530,7 @@ class SimPcShellService() : ISimPcShellService.Stub() {
         private const val FLAG_DESTROY_CONTENT_ON_REMOVAL = 1 shl 8 // 256
         private const val FLAG_TRUSTED = 1 shl 10                // 1024
         private const val FLAG_OWN_FOCUS = 1 shl 14              // 16384
+        private const val FLAG_STEAL_TOP_FOCUS_DISABLED = 1 shl 16 // 65536 (prevents stealing keyboard/mouse focus!)
 
         private const val INJECT_INPUT_EVENT_MODE_ASYNC = 0
         private const val INVALID_UID = -1

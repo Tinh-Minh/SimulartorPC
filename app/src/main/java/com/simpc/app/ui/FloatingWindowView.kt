@@ -53,7 +53,7 @@ class FloatingWindowView @JvmOverloads constructor(
         fun onOpenShizukuGuideRequested()
         fun onPhysicalTouch(windowId: Int, action: Int, pointerId: Int, displayX: Float, displayY: Float)
         fun onPhysicalTouchAllReleased(windowId: Int)
-        fun onMode1MouseBlockedOnWindow(windowId: Int)
+        fun onDeXMouseScroll(windowId: Int, displayX: Float, displayY: Float, vScroll: Float)
         fun onEditorAddButtonRequested(windowId: Int)
         fun onEditorSettingsRequested(windowId: Int)
         fun onEditorDeleteButtonRequested(windowId: Int, buttonId: String)
@@ -343,6 +343,34 @@ class FloatingWindowView @JvmOverloads constructor(
     }
 
     private fun setupContentTouchPassthrough() {
+        // Mouse wheel scrolling inside any app window in Mode 1 (Samsung DeX smooth wheel scroll!)
+        binding.windowTextureView.setOnGenericMotionListener { view, event ->
+            if (isEditingKeymap) return@setOnGenericMotionListener false
+            if (currentControlMode != ControlMode.MODE_1_UI) return@setOnGenericMotionListener false
+
+            val snapshot = currentState?.tileSnapshot ?: return@setOnGenericMotionListener false
+            if (!snapshot.hasDisplay) return@setOnGenericMotionListener false
+
+            if (event.actionMasked == MotionEvent.ACTION_SCROLL) {
+                refreshGestureDisplayGeometry()
+                val pt = DisplayCoordinateMapper.mapViewToDisplay(
+                    viewX = event.x,
+                    viewY = event.y,
+                    viewWidth = view.width.coerceAtLeast(1).toFloat(),
+                    viewHeight = view.height.coerceAtLeast(1).toFloat(),
+                    displayWidth = gestureDisplayWidth,
+                    displayHeight = gestureDisplayHeight,
+                    displayRotation = gestureDisplayRotation
+                )
+                val vScroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
+                if (vScroll != 0f) {
+                    listener?.onDeXMouseScroll(windowId, pt.x, pt.y, vScroll)
+                    return@setOnGenericMotionListener true
+                }
+            }
+            false
+        }
+
         binding.windowTextureView.setOnTouchListener { view, event ->
             if (isEditingKeymap) return@setOnTouchListener false
 
@@ -350,18 +378,24 @@ class FloatingWindowView @JvmOverloads constructor(
                 event.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE) ||
                 (event.pointerCount > 0 && event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE)
 
-            if (isMouseEvent) {
-                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                    listener?.onWindowFocused(windowId)
-                    if (currentControlMode == ControlMode.MODE_1_UI) {
-                        // Strict Mode 1 contract: DO NOT send mouse clicks into game content!
-                        listener?.onMode1MouseBlockedOnWindow(windowId)
-                    }
-                }
+            // Samsung DeX Mode 1: Right-click inside an app acts as Back!
+            if (isMouseEvent && currentControlMode == ControlMode.MODE_1_UI &&
+                event.actionMasked == MotionEvent.ACTION_DOWN &&
+                (event.buttonState and MotionEvent.BUTTON_SECONDARY) != 0
+            ) {
+                listener?.onWindowFocused(windowId)
+                listener?.onWindowBackRequested(windowId)
                 return@setOnTouchListener true
             }
 
-            // Physical touchscreen input ALWAYS passes straight through in BOTH Mode 1 and Mode 2!
+            // In Mode 2, mouse clicks are handled by the full-screen Game Pointer Capture overlay,
+            // while physical touchscreen fingers ALWAYS pass straight through!
+            if (isMouseEvent && currentControlMode == ControlMode.MODE_2_GAME) {
+                return@setOnTouchListener false
+            }
+
+            // Both physical touchscreen fingers (Mode 1 & Mode 2) AND DeX mouse left-click/drag (Mode 1)
+            // map 1:1 to exact VirtualDisplay coordinates!
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 listener?.onWindowFocused(windowId)
                 refreshGestureDisplayGeometry()

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import rikka.shizuku.Shizuku
+import rikka.shizuku.ShizukuProvider
 
 /**
  * Manages the app-side Shizuku permission lifecycle and binding to [SimPcShellService].
@@ -102,6 +103,8 @@ class ShizukuBridge(private val context: Context) {
         if (!alive) {
             service = null
             isBound = false
+            // Actively request a fresh binder from Shizuku server so user doesn't need to force-close SimPC
+            runCatching { ShizukuProvider.requestBinderForNonProviderProcess(context) }
             _state.value = ShizukuState.NotRunning
             return
         }

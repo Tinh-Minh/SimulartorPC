@@ -43,6 +43,13 @@ class DesktopWindowManager(private val context: Context) {
     private val _uiState = MutableStateFlow(DesktopUiState())
     val uiState: StateFlow<DesktopUiState> = _uiState.asStateFlow()
 
+    @Volatile
+    var dpiScale: DexDpiScale = DexDpiScale.COMPACT
+        set(value) {
+            field = value
+            sessions.values.forEach { it.dpiScale = value }
+        }
+
     fun getSession(windowId: Int): TileSession? = sessions[windowId]
 
     /**
@@ -78,7 +85,9 @@ class DesktopWindowManager(private val context: Context) {
             cascadeStepPx = cascadeStepPx
         )
 
-        val session = TileSession(tileIndex = id, context = context.applicationContext)
+        val session = TileSession(tileIndex = id, context = context.applicationContext).apply {
+            dpiScale = this@DesktopWindowManager.dpiScale
+        }
         sessions[id] = session
 
         val initialSnapshot = TileSnapshot(
@@ -121,6 +130,15 @@ class DesktopWindowManager(private val context: Context) {
         }
         val nextFocus = updated.filterNot { it.isMinimized }.maxByOrNull { it.zIndex }?.windowId
         _uiState.value = DesktopUiState(windows = updated, focusedWindowId = nextFocus)
+    }
+
+    /**
+     * Samsung DeX Home button behavior: minimizes all open windows cleanly to reveal Desktop
+     * while keeping apps alive in the background on the Taskbar.
+     */
+    fun minimizeAllWindows() {
+        val updated = _uiState.value.windows.map { it.copy(isMinimized = true) }
+        _uiState.value = DesktopUiState(windows = updated, focusedWindowId = null)
     }
 
     /**

@@ -6,17 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/bg_canvas">
 
-    <!-- Hidden focus target used by Android requestPointerCapture() in Mode 2 -->
-    <View
-        android:id="@+id/pointerCaptureHost"
-        android:layout_width="1dp"
-        android:layout_height="1dp"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <!-- Full PC Desktop Surface (Wallpaper + Desktop Icons + Freeform Floating Windows + Start Menu) -->
+    <!-- Full Samsung DeX-style PC Desktop Surface -->
     <FrameLayout
         android:id="@+id/desktopCanvasHost"
         android:layout_width="0dp"
@@ -27,13 +17,13 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Layer 1: Desktop Shortcuts Grid -->
+        <!-- Layer 1: Compact Samsung DeX Desktop Shortcuts -->
         <LinearLayout
             android:id="@+id/desktopWallpaperLayer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:padding="10dp">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvDesktopShortcuts"
@@ -48,33 +38,48 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
                 android:background="@drawable/bg_pill_neutral"
-                android:paddingStart="14dp"
-                android:paddingTop="6dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="6dp"
-                android:text="Chạm icon trên Desktop hoặc bấm Start để mở cửa sổ • Kéo mép/góc bất kỳ để thu phóng tự do"
+                android:paddingStart="12dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="5dp"
+                android:text="Samsung DeX Mode • Nhấn ⊞ để mở ứng dụng • Kéo 8 mép cửa sổ thu phóng tự do • Nhấn F1 để vào Chế độ Game PC"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
+                android:textSize="10.5sp" />
         </LinearLayout>
 
-        <!-- Layer 2: Overlapping Freeform Floating Windows (drag, 8-edge resize, minimize, maximize, close) -->
+        <!-- Layer 2: Overlapping Freeform Floating Windows (TextureView + 8-edge resize) -->
         <FrameLayout
             android:id="@+id/floatingWindowsLayer"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <!-- Layer 3: Windows/Sentio Start Menu Panel (bottom-left above Start button) -->
+        <!--
+            Layer 3: Full-screen transparent Pointer Capture & Mouse Fallback Layer (VISIBLE ONLY in Mode 2!).
+            Passes physical touchscreen fingers straight through (returns false for SOURCE_TOUCHSCREEN)
+            while capturing 100% of physical mouse deltas/clicks even if OEM ROM blocks OS Pointer Capture!
+        -->
+        <View
+            android:id="@+id/pointerCaptureHost"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/transparent"
+            android:clickable="false"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:visibility="gone" />
+
+        <!-- Layer 4: Samsung DeX App Drawer / Start Panel + Icon & DPI Scale Controls -->
         <LinearLayout
             android:id="@+id/startMenuPanel"
-            android:layout_width="380dp"
-            android:layout_height="380dp"
+            android:layout_width="420dp"
+            android:layout_height="410dp"
             android:layout_gravity="bottom|start"
             android:layout_marginStart="8dp"
             android:layout_marginBottom="8dp"
             android:background="@drawable/bg_pill_neutral"
             android:elevation="24dp"
             android:orientation="vertical"
-            android:padding="14dp"
+            android:padding="12dp"
             android:visibility="gone">
 
             <LinearLayout
@@ -87,13 +92,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Start — Ứng dụng &amp; Game"
+                    android:text="Ứng dụng &amp; Cài đặt DeX"
                     android:textColor="@color/text_primary"
-                    android:textSize="14sp"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvStartPinHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Giữ icon để ghim Desktop"
@@ -104,10 +108,10 @@
             <EditText
                 android:id="@+id/etStartSearch"
                 android:layout_width="match_parent"
-                android:layout_height="36dp"
-                android:layout_marginTop="8dp"
+                android:layout_height="34dp"
+                android:layout_marginTop="7dp"
                 android:background="@color/bg_canvas"
-                android:hint="Tìm Free Fire, PUBG, Spotify, Chrome..."
+                android:hint="Tìm Free Fire, PUBG, Liên Quân, Spotify, Chrome..."
                 android:importantForAutofill="no"
                 android:inputType="text"
                 android:paddingStart="10dp"
@@ -116,44 +120,85 @@
                 android:textColorHint="@color/text_secondary"
                 android:textSize="12sp" />
 
+            <!-- Filter + Compact DeX Icon Size + In-App DPI Scale Controls -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="7dp"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/tabStartAll"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
+                    android:layout_height="26dp"
                     android:background="@drawable/bg_pill_ui"
                     android:gravity="center"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
                     android:text="Tất cả"
                     android:textColor="@color/text_primary"
-                    android:textSize="11sp"
+                    android:textSize="10.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tabStartGames"
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="5dp"
                     android:background="@drawable/bg_pill_neutral"
                     android:gravity="center"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
                     android:text="Chỉ Game"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="10.5sp" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/btnCycleIconSize"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_pill_neutral"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="Icon: Nhỏ"
+                    android:textColor="@color/text_primary"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/btnCycleDpiScale"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="5dp"
+                    android:background="@drawable/bg_pill_neutral"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="DPI: DeX Nhỏ"
+                    android:textColor="@color/accent_ui"
+                    android:textSize="10sp" />
             </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/cbAutoGameMode"
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:layout_marginTop="4dp"
+                android:text="Tự vào Chế độ Game (M2) khi mở game có chuột/phím rời"
+                android:textColor="@color/text_secondary"
+                android:textSize="10.5sp" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvStartApps"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="4dp"
                 android:layout_weight="1" />
         </LinearLayout>
 
@@ -171,11 +216,11 @@
             android:paddingEnd="14dp"
             android:paddingBottom="6dp"
             android:textColor="@color/text_primary"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Hairline divider above PC Taskbar -->
+    <!-- Hairline divider above Samsung DeX Taskbar -->
     <View
         android:id="@+id/taskbarDivider"
         android:layout_width="0dp"
@@ -185,11 +230,11 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
-    <!-- Windows / Sentio-style PC Taskbar -->
+    <!-- Authentic Samsung DeX Bottom Taskbar -->
     <LinearLayout
         android:id="@+id/taskbarBar"
         android:layout_width="0dp"
-        android:layout_height="46dp"
+        android:layout_height="44dp"
         android:background="@color/bg_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -199,41 +244,61 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <!-- Start Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnStartMenu"
-            style="@style/SimPcTaskbarButton"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:text="Start"
-            android:textStyle="bold"
-            app:backgroundTint="@color/bg_elevated"
-            app:icon="@drawable/ic_apps"
-            app:iconTint="@color/accent_game"
-            app:strokeColor="@color/border_subtle"
-            app:strokeWidth="1dp" />
-
-        <!-- Quick Snap / Tile Arrange -->
+        <!-- Samsung DeX 9-dot App Launcher -->
         <ImageButton
-            android:id="@+id/btnSnapArrange"
+            android:id="@+id/btnStartMenu"
             android:layout_width="34dp"
             android:layout_height="34dp"
-            android:layout_marginStart="4dp"
             android:background="@drawable/bg_pill_neutral"
-            android:contentDescription="Xếp gọn các cửa sổ đang mở"
+            android:contentDescription="Danh sách ứng dụng DeX"
             android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_dex_grid"
+            app:tint="@color/accent_game" />
+
+        <!-- Samsung DeX Navigation Cluster: Back, Show Desktop (Home), Snap Grid -->
+        <ImageButton
+            android:id="@+id/btnDexBack"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Quay lại trong cửa sổ đang chọn"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_back"
+            app:tint="@color/text_secondary" />
+
+        <ImageButton
+            android:id="@+id/btnDexHome"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Thu nhỏ tất cả về màn hình Desktop"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_home_circle"
+            app:tint="@color/text_secondary" />
+
+        <ImageButton
+            android:id="@+id/btnSnapArrange"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Xếp gọn các cửa sổ đang mở"
+            android:padding="6dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_snap"
             app:tint="@color/text_primary" />
 
         <View
             android:layout_width="1dp"
-            android:layout_height="22dp"
-            android:layout_marginStart="6dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="5dp"
+            android:layout_marginEnd="5dp"
             android:background="@color/border_subtle" />
 
-        <!-- Scrollable Open Window Tabs (just like Windows Taskbar!) -->
+        <!-- Scrollable Open Window Tabs (Samsung DeX style) -->
         <HorizontalScrollView
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -250,15 +315,15 @@
 
         <View
             android:layout_width="1dp"
-            android:layout_height="22dp"
-            android:layout_marginStart="5dp"
-            android:layout_marginEnd="5dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
             android:background="@color/border_subtle" />
 
-        <!-- 2-Mode Switcher Pill: Mode 1 (UI) vs Mode 2 (Game) -->
+        <!-- 2-Mode Switcher: M1•DeX (mouse clicks & types normally) vs M2•Game (360° camera + WASD) -->
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="30dp"
             android:background="@drawable/bg_pill_neutral"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -271,9 +336,9 @@
                 android:gravity="center"
                 android:paddingStart="7dp"
                 android:paddingEnd="7dp"
-                android:text="M1•UI"
+                android:text="M1•DeX"
                 android:textColor="@color/text_primary"
-                android:textSize="11sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -286,61 +351,77 @@
                 android:paddingEnd="7dp"
                 android:text="M2•Game"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Keymap Editor & HUD -->
         <ImageButton
             android:id="@+id/btnEditKeymap"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="4dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="3dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Chỉnh phím cho cửa sổ đang chọn"
-            android:padding="6dp"
+            android:padding="5dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_keyboard"
             app:tint="@color/text_primary" />
 
         <ImageButton
             android:id="@+id/btnToggleHud"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Ẩn/hiện HUD phím"
-            android:padding="6dp"
+            android:padding="5dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_eye"
             app:tint="@color/text_secondary" />
 
         <ImageButton
             android:id="@+id/btnRotateLock"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Khóa xoay ngang"
-            android:padding="6dp"
+            android:padding="5dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_rotate"
             app:tint="@color/text_secondary" />
+
+        <!-- Live External Mouse / Keyboard Badge -->
+        <TextView
+            android:id="@+id/tvPeripheralBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginStart="3dp"
+            android:background="@drawable/bg_pill_game"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="KB+M"
+            android:textColor="@color/accent_game"
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <!-- Shizuku Status Pill -->
         <LinearLayout
             android:id="@+id/btnShizukuStatus"
             android:layout_width="wrap_content"
-            android:layout_height="30dp"
+            android:layout_height="28dp"
             android:layout_marginStart="4dp"
             android:background="@drawable/bg_pill_warn"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="7dp"
-            android:paddingEnd="7dp">
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
 
             <ImageView
                 android:id="@+id/ivShizukuIcon"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
                 android:contentDescription="Trạng thái Shizuku"
                 android:src="@drawable/ic_shield"
                 app:tint="@color/status_warn" />
@@ -349,14 +430,14 @@
                 android:id="@+id/tvShizukuStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="3dp"
                 android:text="Shizuku"
                 android:textColor="@color/text_primary"
-                android:textSize="10.5sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- PC System Tray: Live Clock & Battery % -->
+        <!-- DeX System Tray: Live Clock & Battery % -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -371,7 +452,7 @@
                 android:fontFamily="monospace"
                 android:text="00:00"
                 android:textColor="@color/text_primary"
-                android:textSize="11sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -381,7 +462,7 @@
                 android:fontFamily="monospace"
                 android:text="--%"
                 android:textColor="@color/text_secondary"
-                android:textSize="9.5sp" />
+                android:textSize="9sp" />
         </LinearLayout>
     </LinearLayout>
 

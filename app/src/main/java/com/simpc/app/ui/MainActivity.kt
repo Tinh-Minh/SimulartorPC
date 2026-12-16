@@ -1,5 +1,6 @@
 package com.simpc.app.ui
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
@@ -8,6 +9,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -30,17 +32,21 @@ import com.simpc.app.databinding.ActivityMainBinding
 import com.simpc.app.databinding.ItemAppGridBinding
 import com.simpc.app.databinding.ItemDesktopShortcutBinding
 import com.simpc.app.databinding.ItemTaskbarTabBinding
+import com.simpc.app.desktop.DesktopIconSize
+import com.simpc.app.desktop.DesktopPreferences
 import com.simpc.app.desktop.DesktopShortcutStore
 import com.simpc.app.desktop.DesktopUiState
 import com.simpc.app.desktop.DesktopWindowManager
-import com.simpc.app.desktop.DesktopWindowState
+import com.simpc.app.desktop.DexDpiScale
 import com.simpc.app.desktop.WindowRect
 import com.simpc.app.input.AndroidTouchDispatcher
 import com.simpc.app.input.ControlMode
+import com.simpc.app.input.ExternalPeripheralDetector
 import com.simpc.app.input.InputModeRouter
 import com.simpc.app.input.KeyRouteOutcome
 import com.simpc.app.input.KeymapEngine
 import com.simpc.app.input.MonotonicClock
+import com.simpc.app.input.PeripheralStatus
 import com.simpc.app.input.VirtualTouchSynthesizer
 import com.simpc.app.keymap.KeyButtonConfig
 import com.simpc.app.keymap.KeymapProfile
@@ -58,15 +64,14 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * SimPC v2.0 — Full PC / Sentio-style Desktop Environment for Android 10–15+:
- * - Desktop wallpaper with pinned game/app shortcuts
- * - Windows-style Start Menu (search, Games filter, pin to desktop)
- * - Freeform overlapping floating windows (TextureView + VirtualDisplay via Shizuku):
- *     * Drag titlebar to move freely, double-click to Maximize/Restore
- *     * Drag ANY of the 8 edges or corners with mouse (↔/↕/↖↘/↗↙ hover cursors!) or finger to resize freely
- *     * Minimize (−) to taskbar while keeping app live, Maximize/Restore (□), Close (×)
- * - Windows Taskbar with live open window tabs, Quick Snap grid arrange, Clock & Battery tray
- * - Strict Mode 1 (UI only) vs Mode 2 (Pointer Capture 360° mouse + WASD multi-touch + physical touch)
+ * SimPC v2.1 — Samsung DeX-style PC Desktop + Dual-Path PC Gaming Control for Android 10–15+:
+ * - Compact DeX Desktop icons & DeX in-app DPI scaling (configurable live)
+ * - DeX bottom navigation (App Grid, Back, Show Desktop, Snap) + live open window tabs + Tray
+ * - Freeform overlapping windows with 8-edge/corner free resizing & live ↔/↕/↘ mouse hover cursors
+ * - Mode 1 (M1•DeX): Full Samsung DeX mouse click/drag/wheel/right-click Back & direct keyboard typing
+ * - Mode 2 (M2•Game): Never drops on transient window focus flicker! Dual-path mouse capture
+ *   (OS Pointer Capture + automatic hover/motion fallback for OriginOS 5 / Bluetooth mice) + WASD
+ *   multi-touch + simultaneous physical touchscreen passthrough
  */
 class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
 
@@ -76,6 +81,8 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     private lateinit var appRepository: InstalledAppRepository
     private lateinit var keymapRepository: KeymapRepository
     private lateinit var shortcutStore: DesktopShortcutStore
+    private lateinit var desktopPrefs: DesktopPreferences
+    private lateinit var peripheralDetector: ExternalPeripheralDetector
 
     private val inputRouter = InputModeRouter(initialMode = ControlMode.MODE_1_UI)
     private lateinit var touchDispatcher: AndroidTouchDispatcher
@@ -98,7 +105,11 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     private lateinit var startMenuAdapter: StartMenuAdapter
 
     private var previousMouseButtonState: Int = 0
+    private var lastFallbackMouseX: Float = Float.NaN
+    private var lastFallbackMouseY: Float = Float.NaN
     private var lastTaskbarTabsSignature: String = ""
+    private var pendingAutoGameModeWindowId: Int? = null
+
     private var cameraIdleJob: Job? = null
     private var bannerHideJob: Job? = null
     private var trayClockJob: Job? = null
@@ -112,21 +123,35 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
 
         enableImmersiveFullscreen()
 
+        desktopPrefs = DesktopPreferences(applicationContext)
         shizukuBridge = ShizukuBridge(applicationContext)
-        windowManager = DesktopWindowManager(applicationContext)
+        windowManager = DesktopWindowManager(applicationContext).apply {
+            dpiScale = desktopPrefs.dpiScale
+        }
         appRepository = InstalledAppRepository(applicationContext)
         keymapRepository = KeymapRepository(File(filesDir, "keymap_profiles"))
         shortcutStore = DesktopShortcutStore(applicationContext)
         touchDispatcher = AndroidTouchDispatcher { shizukuBridge.service }
+        peripheralDetector = ExternalPeripheralDetector(applicationContext).apply {
+            onPeripheralConnected = { status ->
+                val label = when {
+                    status.hasBoth -> "Chuột + Bàn phím rời"
+                    status.hasExternalMouse -> "Chuột rời"
+                    else -> "Bàn phím rời"
+                }
+                showTransientBanner("Đã kết nối $label — Dùng tự do ở M1•DeX hoặc bấm M2•Game (F1) để chơi game PC!")
+            }
+        }
 
         setupDesktopShortcuts()
         setupStartMenu()
         setupTaskbarControls()
-        setupPointerCaptureHost()
+        setupDualPathMode2Capture()
         observeStateFlows()
         startSystemTrayClock()
 
         shizukuBridge.register()
+        peripheralDetector.register()
         loadInstalledApps()
     }
 
@@ -135,10 +160,14 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         enableImmersiveFullscreen()
         shizukuBridge.refreshStatus()
         updateSystemTray()
+        if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+            requestGamePointerCapture()
+        }
     }
 
-    override fun onPause() {
-        super.onPause()
+    override fun onStop() {
+        super.onStop()
+        // Only drop Mode 2 when SimPC genuinely leaves the screen (NEVER on transient focus flicker!)
         if (inputRouter.mode == ControlMode.MODE_2_GAME) {
             switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
         }
@@ -148,14 +177,19 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             enableImmersiveFullscreen()
-        } else if (inputRouter.mode == ControlMode.MODE_2_GAME) {
-            switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
+            if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+                requestGamePointerCapture()
+            }
         }
+        // IMPORTANT: Do NOT drop MODE_2_GAME when hasFocus == false!
+        // On Android 14/15 + OriginOS 5, requesting Pointer Capture or showing system toasts
+        // briefly emits onWindowFocusChanged(false) — exiting Mode 2 here caused the bounce-back bug.
     }
 
     override fun onDestroy() {
         cameraIdleJob?.cancel()
         trayClockJob?.cancel()
+        peripheralDetector.unregister()
         windowEngines.values.forEach { it.releaseAll() }
         windowManager.releaseAll(shizukuBridge.service)
         shizukuBridge.unregister()
@@ -174,8 +208,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         lifecycleScope.launch {
             allInstalledApps = appRepository.loadLaunchableApps()
             if (!shortcutStore.hasInitialized() && allInstalledApps.isNotEmpty()) {
-                // Pre-pin up to 8 games/popular apps on Desktop on first launch
-                val defaults = allInstalledApps.take(8).map { it.packageName }
+                val defaults = allInstalledApps.take(10).map { it.packageName }
                 shortcutStore.savePinnedPackages(defaults)
             }
             refreshDesktopShortcuts()
@@ -185,6 +218,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
 
     private fun setupDesktopShortcuts() {
         desktopShortcutAdapter = DesktopShortcutAdapter(
+            iconSizeProvider = { desktopPrefs.iconSize },
             onClick = { app ->
                 hideStartMenu()
                 openAppInFloatingWindow(app)
@@ -195,13 +229,20 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
                 showTransientBanner("Đã gỡ '${app.label}' khỏi màn hình Desktop")
             }
         )
-        val spanCount = if (resources.configuration.screenWidthDp >= 600) 7 else 4
-        binding.rvDesktopShortcuts.layoutManager = GridLayoutManager(this, spanCount)
+        applyDesktopGridLayout()
         binding.rvDesktopShortcuts.adapter = desktopShortcutAdapter
 
         binding.desktopWallpaperLayer.setOnClickListener {
             hideStartMenu()
         }
+    }
+
+    private fun applyDesktopGridLayout() {
+        val screenDp = resources.configuration.screenWidthDp.coerceAtLeast(360)
+        val cellDp = desktopPrefs.iconSize.cellWidthDp + 8
+        val span = (screenDp / cellDp).coerceIn(4, 12)
+        binding.rvDesktopShortcuts.layoutManager = GridLayoutManager(this, span)
+        desktopShortcutAdapter.notifyDataSetChanged()
     }
 
     private fun refreshDesktopShortcuts() {
@@ -225,7 +266,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
                 )
             }
         )
-        binding.rvStartApps.layoutManager = GridLayoutManager(this, 4)
+        binding.rvStartApps.layoutManager = GridLayoutManager(this, 5)
         binding.rvStartApps.adapter = startMenuAdapter
 
         binding.tabStartAll.setOnClickListener {
@@ -238,6 +279,34 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             updateStartMenuTabs()
             applyStartMenuFilter()
         }
+
+        syncDexPrefsButtons()
+
+        binding.btnCycleIconSize.setOnClickListener {
+            val all = DesktopIconSize.entries
+            val next = all[(all.indexOf(desktopPrefs.iconSize) + 1) % all.size]
+            desktopPrefs.iconSize = next
+            syncDexPrefsButtons()
+            applyDesktopGridLayout()
+            showTransientBanner("Cỡ icon Desktop: ${next.label}")
+        }
+
+        binding.btnCycleDpiScale.setOnClickListener {
+            val all = DexDpiScale.entries
+            val next = all[(all.indexOf(desktopPrefs.dpiScale) + 1) % all.size]
+            desktopPrefs.dpiScale = next
+            windowManager.dpiScale = next
+            syncDexPrefsButtons()
+            // Re-commit open VirtualDisplays so apps immediately scale to new DeX DPI!
+            windowViews.values.forEach { it.commitCurrentTextureToVirtualDisplay() }
+            showTransientBanner("Tỉ lệ hiển thị trong app (DPI): ${next.label}")
+        }
+
+        binding.cbAutoGameMode.isChecked = desktopPrefs.autoGameModeOnPeripheral
+        binding.cbAutoGameMode.setOnCheckedChangeListener { _, isChecked ->
+            desktopPrefs.autoGameModeOnPeripheral = isChecked
+        }
+
         binding.etStartSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -247,6 +316,11 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             override fun afterTextChanged(s: Editable?) = Unit
         })
         updateStartMenuTabs()
+    }
+
+    private fun syncDexPrefsButtons() {
+        binding.btnCycleIconSize.text = "Icon: ${desktopPrefs.iconSize.label}"
+        binding.btnCycleDpiScale.text = "DPI: ${desktopPrefs.dpiScale.label}"
     }
 
     private fun updateStartMenuTabs() {
@@ -285,7 +359,8 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
 
     private fun openAppInFloatingWindow(app: InstalledAppInfo) {
         if (!shizukuBridge.state.value.isReady) {
-            showTransientBanner("Shizuku chưa kết nối — chạm vào nút Shizuku góc dưới phải để cấp quyền.")
+            shizukuBridge.refreshStatus()
+            showTransientBanner("Shizuku chưa kết nối — chạm nút Shizuku góc dưới phải để cấp quyền.")
             ShizukuGuideDialog.show(this, shizukuBridge)
             return
         }
@@ -294,7 +369,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         val density = resources.displayMetrics.density
         val minW = (240f * density).toInt()
         val minH = (170f * density).toInt()
-        val step = (28f * density).toInt()
+        val step = (26f * density).toInt()
 
         val id = windowManager.openOrFocusApp(
             app = app,
@@ -306,21 +381,47 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         )
         if (id == null) {
             showTransientBanner("Đã đạt tối đa ${DesktopWindowManager.MAX_WINDOWS} cửa sổ mở cùng lúc. Hãy đóng bớt 1 tab.")
+            return
+        }
+
+        // If external keyboard/mouse is connected & user opened a game, auto-enter M2•Game once display is live
+        if (app.isGame && desktopPrefs.autoGameModeOnPeripheral && peripheralDetector.status.value.hasAnyExternal) {
+            pendingAutoGameModeWindowId = id
         }
     }
 
     private fun setupTaskbarControls() {
         binding.btnStartMenu.setOnClickListener { toggleStartMenu() }
 
+        // Samsung DeX Back button -> Back in active focused window (or closes Start Menu)
+        binding.btnDexBack.setOnClickListener {
+            if (binding.startMenuPanel.visibility == View.VISIBLE) {
+                hideStartMenu()
+                return@setOnClickListener
+            }
+            val focusedId = windowManager.uiState.value.focusedWindow?.windowId
+            if (focusedId != null) {
+                windowManager.sendBackToWindow(focusedId, shizukuBridge.service)
+            }
+        }
+
+        // Samsung DeX Home button -> minimizes all windows cleanly to show Desktop
+        binding.btnDexHome.setOnClickListener {
+            hideStartMenu()
+            if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+                switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
+            }
+            windowManager.minimizeAllWindows()
+        }
+
         binding.btnSnapArrange.setOnClickListener {
             hideStartMenu()
             val (deskW, deskH) = getDesktopSize()
             windowManager.snapVisibleWindows(deskW, deskH, gapPx = (6 * resources.displayMetrics.density).toInt())
-            // Commit resized TextureViews to VirtualDisplay cleanly after layout settles
             binding.floatingWindowsLayer.post {
                 windowViews.values.forEach { it.commitCurrentTextureToVirtualDisplay() }
             }
-            showTransientBanner("Đã xếp gọn các cửa sổ đang mở (vẫn có thể kéo mép thu phóng tự do)")
+            showTransientBanner("Đã xếp gọn các cửa sổ (vẫn kéo 8 mép thu phóng tự do được)")
         }
 
         binding.btnMode1Ui.setOnClickListener {
@@ -364,7 +465,16 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         }
     }
 
-    private fun setupPointerCaptureHost() {
+    /**
+     * Dual-path Mode 2 Mouse Capture:
+     * - Path A: Native Android View.OnCapturedPointerListener (hides cursor, infinite raw deltas).
+     * - Path B: Automatic fallback via OnGenericMotionListener + OnTouchListener (SOURCE_MOUSE only!)
+     *   if OEM ROM (e.g. OriginOS 5) or a Bluetooth mouse driver fails to grant OS Pointer Capture!
+     * - Physical touchscreen fingers ALWAYS return false so they pass straight through to all windows!
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupDualPathMode2Capture() {
+        // Path A: Native OS Pointer Capture
         binding.pointerCaptureHost.setOnCapturedPointerListener { _, event ->
             if (inputRouter.mode != ControlMode.MODE_2_GAME) {
                 return@setOnCapturedPointerListener false
@@ -383,8 +493,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
                 }
 
                 MotionEvent.ACTION_SCROLL -> {
-                    val vScroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
-                    inputRouter.onMouseScroll(vScroll, engine)
+                    inputRouter.onMouseScroll(event.getAxisValue(MotionEvent.AXIS_VSCROLL), engine)
                 }
 
                 MotionEvent.ACTION_BUTTON_PRESS -> {
@@ -401,6 +510,103 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             }
             true
         }
+
+        // Path B1: Fallback for hover movement, mouse buttons & scroll when Pointer Capture isn't active
+        binding.pointerCaptureHost.setOnGenericMotionListener { _, event ->
+            if (inputRouter.mode != ControlMode.MODE_2_GAME) return@setOnGenericMotionListener false
+            if (binding.pointerCaptureHost.hasPointerCapture()) return@setOnGenericMotionListener false
+            val engine = activeFocusedEngine() ?: return@setOnGenericMotionListener false
+
+            syncMouseButtonBitmask(event.buttonState, engine)
+
+            when (event.actionMasked) {
+                MotionEvent.ACTION_HOVER_MOVE, MotionEvent.ACTION_MOVE -> {
+                    feedFallbackMouseDelta(event.x, event.y, engine)
+                    return@setOnGenericMotionListener true
+                }
+
+                MotionEvent.ACTION_HOVER_EXIT -> {
+                    lastFallbackMouseX = Float.NaN
+                    lastFallbackMouseY = Float.NaN
+                }
+
+                MotionEvent.ACTION_SCROLL -> {
+                    inputRouter.onMouseScroll(event.getAxisValue(MotionEvent.AXIS_VSCROLL), engine)
+                    return@setOnGenericMotionListener true
+                }
+
+                MotionEvent.ACTION_BUTTON_PRESS -> {
+                    mapAndroidMouseButton(event.actionButton)?.let { trigger ->
+                        inputRouter.onMouseButton(trigger, isDown = true, activeEngine = engine)
+                    }
+                    return@setOnGenericMotionListener true
+                }
+
+                MotionEvent.ACTION_BUTTON_RELEASE -> {
+                    mapAndroidMouseButton(event.actionButton)?.let { trigger ->
+                        inputRouter.onMouseButton(trigger, isDown = false, activeEngine = engine)
+                    }
+                    return@setOnGenericMotionListener true
+                }
+            }
+            false
+        }
+
+        // Path B2: Fallback for mouse left-click / drag when Pointer Capture isn't active;
+        // CRITICAL: returns FALSE for physical touchscreen fingers so touch ALWAYS reaches underlying windows!
+        binding.pointerCaptureHost.setOnTouchListener { _, event ->
+            if (inputRouter.mode != ControlMode.MODE_2_GAME) return@setOnTouchListener false
+
+            val isMouseEvent = event.isFromSource(InputDevice.SOURCE_MOUSE) ||
+                event.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE) ||
+                (event.pointerCount > 0 && event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE)
+
+            if (!isMouseEvent) {
+                // Physical touchscreen finger -> pass straight through to underlying windows!
+                return@setOnTouchListener false
+            }
+
+            val engine = activeFocusedEngine() ?: return@setOnTouchListener true
+            // Try locking OS Pointer Capture again when user clicks inside Mode 2
+            if (!binding.pointerCaptureHost.hasPointerCapture() && event.actionMasked == MotionEvent.ACTION_DOWN) {
+                binding.pointerCaptureHost.requestPointerCapture()
+            }
+
+            syncMouseButtonBitmask(event.buttonState, engine)
+
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastFallbackMouseX = event.x
+                    lastFallbackMouseY = event.y
+                    if (event.buttonState == 0) {
+                        inputRouter.onMouseButton(TriggerCodes.MOUSE_LEFT, isDown = true, activeEngine = engine)
+                    }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    feedFallbackMouseDelta(event.x, event.y, engine)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (previousMouseButtonState == 0) {
+                        inputRouter.onMouseButton(TriggerCodes.MOUSE_LEFT, isDown = false, activeEngine = engine)
+                    }
+                    lastFallbackMouseX = Float.NaN
+                    lastFallbackMouseY = Float.NaN
+                }
+            }
+            true
+        }
+    }
+
+    private fun feedFallbackMouseDelta(x: Float, y: Float, engine: KeymapEngine) {
+        if (!lastFallbackMouseX.isNaN() && !lastFallbackMouseY.isNaN()) {
+            val dx = x - lastFallbackMouseX
+            val dy = y - lastFallbackMouseY
+            if (dx != 0f || dy != 0f) {
+                inputRouter.onCapturedMouseDelta(dx, dy, engine)
+            }
+        }
+        lastFallbackMouseX = x
+        lastFallbackMouseY = y
     }
 
     private fun syncMouseButtonBitmask(newState: Int, engine: KeymapEngine) {
@@ -449,6 +655,8 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
 
         val focusedWin = windowManager.uiState.value.focusedWindow
         val engine = activeFocusedEngine()
+        // In Samsung DeX Mode 1, physical keyboard types directly into the focused app window!
+        val forwardInDeXMode = focusedWin != null && focusedWin.tileSnapshot.hasDisplay
 
         val outcome = when (event.action) {
             KeyEvent.ACTION_DOWN -> inputRouter.onKeyDown(
@@ -456,13 +664,13 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
                 repeatCount = event.repeatCount,
                 isCtrlPressed = event.isCtrlPressed || event.isAltPressed,
                 activeEngine = engine,
-                allowMode1RawKeyboard = focusedWin?.tileSnapshot?.allowMode1Keyboard ?: false
+                allowMode1RawKeyboard = forwardInDeXMode
             )
             KeyEvent.ACTION_UP -> inputRouter.onKeyUp(
                 keyCode = event.keyCode,
                 isCtrlPressed = event.isCtrlPressed || event.isAltPressed,
                 activeEngine = engine,
-                allowMode1RawKeyboard = focusedWin?.tileSnapshot?.allowMode1Keyboard ?: false
+                allowMode1RawKeyboard = forwardInDeXMode
             )
             else -> KeyRouteOutcome.PASS_TO_UI
         }
@@ -508,7 +716,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             }
             val focused = windowManager.uiState.value.focusedWindow
             if (focused == null || !focused.tileSnapshot.hasDisplay) {
-                showTransientBanner("Hãy mở ít nhất 1 game trước khi bật Chế độ 2!")
+                showTransientBanner("Hãy mở ít nhất 1 game trước khi bật Chế độ Game (M2)!")
                 inputRouter.setMode(ControlMode.MODE_1_UI, activeFocusedEngine())
                 applyPointerCaptureAndUiForCurrentMode(showBanner = false)
                 return
@@ -518,15 +726,28 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         applyPointerCaptureAndUiForCurrentMode(showBanner = showBanner)
     }
 
+    private fun requestGamePointerCapture() {
+        binding.pointerCaptureHost.visibility = View.VISIBLE
+        binding.pointerCaptureHost.bringToFront()
+        binding.pointerCaptureHost.post {
+            if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+                binding.pointerCaptureHost.requestFocus()
+                binding.pointerCaptureHost.requestPointerCapture()
+            }
+        }
+    }
+
     private fun applyPointerCaptureAndUiForCurrentMode(showBanner: Boolean) {
         previousMouseButtonState = 0
+        lastFallbackMouseX = Float.NaN
+        lastFallbackMouseY = Float.NaN
+
         if (inputRouter.mode == ControlMode.MODE_2_GAME) {
-            binding.pointerCaptureHost.requestFocus()
-            binding.pointerCaptureHost.requestPointerCapture()
+            requestGamePointerCapture()
             startCameraIdleTicker()
             if (showBanner) {
                 val name = windowManager.uiState.value.focusedWindow?.app?.label ?: "Game"
-                showTransientBanner("Chế độ 2 (Game) đang bật cho $name — Nhấn F1 hoặc ESC để về Chế độ 1 (UI).")
+                showTransientBanner("Chế độ 2 (Game PC) đang bật cho $name — WASD + Chuột xoay 360° • Nhấn F1 hoặc ESC để về M1•DeX")
             }
         } else {
             cameraIdleJob?.cancel()
@@ -534,12 +755,14 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             if (binding.pointerCaptureHost.hasPointerCapture()) {
                 binding.pointerCaptureHost.releasePointerCapture()
             }
+            binding.pointerCaptureHost.visibility = View.GONE
             if (showBanner) {
-                showTransientBanner(getString(R.string.mode1_entered_hint))
+                showTransientBanner("Đã chuyển về Chế độ 1 (Samsung DeX) — Chuột click/cuộn và gõ phím trực tiếp như PC")
             }
         }
         updateModeToggleVisuals()
         renderDesktop(windowManager.uiState.value)
+        renderTaskbarTabs(windowManager.uiState.value)
     }
 
     private fun startCameraIdleTicker() {
@@ -576,19 +799,46 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             shizukuBridge.state.collect { updateShizukuPill(it) }
         }
         lifecycleScope.launch {
+            peripheralDetector.status.collect { updatePeripheralBadge(it) }
+        }
+        lifecycleScope.launch {
             windowManager.uiState.collect { uiState ->
                 syncWindowViewsAndEngines(uiState)
                 renderDesktop(uiState)
                 renderTaskbarTabs(uiState)
                 updateModeToggleVisuals()
+
+                // Auto-enter Mode 2 once newly opened game's VirtualDisplay is ready
+                val pendingId = pendingAutoGameModeWindowId
+                if (pendingId != null) {
+                    val win = uiState.windows.firstOrNull { it.windowId == pendingId }
+                    if (win != null && win.tileSnapshot.hasDisplay) {
+                        pendingAutoGameModeWindowId = null
+                        if (inputRouter.mode != ControlMode.MODE_2_GAME) {
+                            switchControlMode(ControlMode.MODE_2_GAME, showBanner = true)
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    private fun updatePeripheralBadge(status: PeripheralStatus) {
+        if (!status.hasAnyExternal) {
+            binding.tvPeripheralBadge.visibility = View.GONE
+            return
+        }
+        binding.tvPeripheralBadge.visibility = View.VISIBLE
+        binding.tvPeripheralBadge.text = when {
+            status.hasBoth -> "KB+M"
+            status.hasExternalMouse -> "Chuột"
+            else -> "Phím"
         }
     }
 
     private fun syncWindowViewsAndEngines(uiState: DesktopUiState) {
         val activeIds = uiState.windows.mapTo(HashSet()) { it.windowId }
 
-        // Remove closed windows cleanly
         val staleIds = windowViews.keys.filterNot { it in activeIds }
         for (id in staleIds) {
             windowViews.remove(id)?.let { binding.floatingWindowsLayer.removeView(it) }
@@ -600,7 +850,6 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             }
         }
 
-        // Create view & engine for newly opened windows
         for (win in uiState.windows) {
             if (!windowViews.containsKey(win.windowId)) {
                 val view = FloatingWindowView(this).apply {
@@ -641,8 +890,18 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
                 showHudInMode2 = showHudInMode2,
                 editingThisWindow = editingThis
             )
-            // Keep child stacking order strictly aligned with zIndex
             view.bringToFront()
+        }
+
+        // Keep Mode 2 capture overlay cleanly above floating windows when Mode 2 is active
+        if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+            binding.pointerCaptureHost.bringToFront()
+        }
+        if (binding.startMenuPanel.visibility == View.VISIBLE) {
+            binding.startMenuPanel.bringToFront()
+        }
+        if (binding.tvModeBanner.visibility == View.VISIBLE) {
+            binding.tvModeBanner.bringToFront()
         }
 
         val hasVisibleWindow = uiState.windows.any { !it.isMinimized }
@@ -774,7 +1033,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     override fun getDesktopSize(): Pair<Int, Int> {
         val w = binding.floatingWindowsLayer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
         val h = binding.floatingWindowsLayer.height.takeIf { it > 0 }
-            ?: (resources.displayMetrics.heightPixels - (48 * resources.displayMetrics.density).toInt())
+            ?: (resources.displayMetrics.heightPixels - (46 * resources.displayMetrics.density).toInt())
         return w to h
     }
 
@@ -855,8 +1114,20 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         windowEngines[windowId]?.releasePhysicalTouches()
     }
 
-    override fun onMode1MouseBlockedOnWindow(windowId: Int) {
-        showTransientBanner(getString(R.string.mode1_mouse_blocked_hint))
+    override fun onDeXMouseScroll(windowId: Int, displayX: Float, displayY: Float, vScroll: Float) {
+        val engine = windowEngines[windowId] ?: return
+        // Translate PC mouse wheel scroll into a quick smooth touch swipe inside the app window
+        lifecycleScope.launch {
+            val deltaY = (vScroll * 110f).coerceIn(-220f, 220f)
+            val scrollPid = 99
+            engine.onPhysicalTouchDown(scrollPid, displayX, displayY)
+            delay(12L)
+            engine.onPhysicalTouchMove(scrollPid, displayX, displayY + deltaY * 0.5f)
+            delay(12L)
+            engine.onPhysicalTouchMove(scrollPid, displayX, displayY + deltaY)
+            delay(12L)
+            engine.onPhysicalTouchUp(scrollPid)
+        }
     }
 
     override fun onEditorAddButtonRequested(windowId: Int) {
@@ -915,6 +1186,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     // --- Adapters ---
 
     private class DesktopShortcutAdapter(
+        private val iconSizeProvider: () -> DesktopIconSize,
         private val onClick: (InstalledAppInfo) -> Unit,
         private val onLongClick: (InstalledAppInfo) -> Unit
     ) : RecyclerView.Adapter<DesktopShortcutAdapter.VH>() {
@@ -929,6 +1201,18 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         }
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
+            val pref = iconSizeProvider()
+            val d = holder.binding.root.resources.displayMetrics.density
+            val iconPx = (pref.iconDp * d).toInt()
+            val cellPx = (pref.cellWidthDp * d).toInt()
+
+            holder.binding.shortcutCellRoot.layoutParams = holder.binding.shortcutCellRoot.layoutParams.apply {
+                width = cellPx
+            }
+            holder.binding.ivShortcutIcon.layoutParams = holder.binding.ivShortcutIcon.layoutParams.apply {
+                width = iconPx
+                height = iconPx
+            }
             holder.binding.ivShortcutIcon.setImageDrawable(item.icon)
             holder.binding.tvShortcutLabel.text = item.label
             holder.binding.root.setOnClickListener { onClick(item) }

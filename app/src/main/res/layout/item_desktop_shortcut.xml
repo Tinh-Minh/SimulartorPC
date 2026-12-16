@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="86dp"
+    android:id="@+id/shortcutCellRoot"
+    android:layout_width="68dp"
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackgroundBorderless"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="5dp">
 
     <ImageView
         android:id="@+id/ivShortcutIcon"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
         android:contentDescription="Biểu tượng Desktop" />
 
     <TextView
         android:id="@+id/tvShortcutLabel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="4dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="2"
         android:shadowColor="#CC000000"
         android:shadowDx="0"
         android:shadowDy="1"
-        android:shadowRadius="3"
+        android:shadowRadius="2"
         android:textColor="@color/text_primary"
-        android:textSize="11sp" />
+        android:textSize="10sp" />
 </LinearLayout>
-

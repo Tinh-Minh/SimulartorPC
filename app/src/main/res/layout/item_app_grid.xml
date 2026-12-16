@@ -5,34 +5,33 @@
     android:background="?attr/selectableItemBackground"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="7dp">
 
     <ImageView
         android:id="@+id/ivAppIcon"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
         android:contentDescription="Biểu tượng ứng dụng" />
 
     <TextView
         android:id="@+id/tvAppLabel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="2"
         android:textColor="@color/text_primary"
-        android:textSize="11sp" />
+        android:textSize="10sp" />
 
     <TextView
         android:id="@+id/tvGameTag"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="1dp"
         android:text="GAME"
         android:textColor="@color/accent_game"
-        android:textSize="9sp"
+        android:textSize="8.5sp"
         android:textStyle="bold"
         android:visibility="gone" />
 </LinearLayout>
-
