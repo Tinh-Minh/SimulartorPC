@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/floatingWindowRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_tile_frame_default"
+    android:elevation="6dp"
+    android:padding="4dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Draggable PC Window Titlebar -->
+        <LinearLayout
+            android:id="@+id/windowTitlebar"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:background="@color/bg_surface"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp">
+
+            <ImageView
+                android:id="@+id/ivWindowIcon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="Biểu tượng ứng dụng" />
+
+            <TextView
+                android:id="@+id/tvWindowTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvWindowMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:fontFamily="monospace"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+
+            <ImageButton
+                android:id="@+id/btnWinBack"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Quay lại"
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_back"
+                app:tint="@color/text_secondary" />
+
+            <ImageButton
+                android:id="@+id/btnWinFreeform"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Mở Freeform dự phòng"
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_freeform"
+                app:tint="@color/text_secondary" />
+
+            <ImageButton
+                android:id="@+id/btnWinMinimize"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Thu nhỏ xuống thanh tác vụ"
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_minimize"
+                app:tint="@color/text_primary" />
+
+            <ImageButton
+                android:id="@+id/btnWinMaximize"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Phóng to / Khôi phục cửa sổ"
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_maximize"
+                app:tint="@color/text_primary" />
+
+            <ImageButton
+                android:id="@+id/btnWinClose"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Đóng cửa sổ"
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_close"
+                app:tint="@color/status_danger" />
+        </LinearLayout>
+
+        <!-- Live TextureView Content Area (supports true overlapping Z-order windows!) -->
+        <FrameLayout
+            android:id="@+id/windowContentHost"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/bg_tile_empty">
+
+            <TextureView
+                android:id="@+id/windowTextureView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <!-- Keymap HUD / Drag-and-drop Editor -->
+            <com.simpc.app.ui.KeymapOverlayView
+                android:id="@+id/windowKeymapOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+            <!-- Floating Editor Controls Bar (top-center) -->
+            <LinearLayout
+                android:id="@+id/editorToolbar"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_pill_neutral"
+                android:elevation="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/btnEditorAddNode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_pill_ui"
+                    android:gravity="center"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="+ Thêm nút"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnEditorSettings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="5dp"
+                    android:background="@drawable/bg_pill_neutral"
+                    android:gravity="center"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="Mẫu / Độ nhạy"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/btnEditorDeleteNode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="5dp"
+                    android:background="@drawable/bg_pill_danger"
+                    android:gravity="center"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="Xóa nút"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/btnEditorCancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="5dp"
+                    android:gravity="center"
+                    android:paddingStart="7dp"
+                    android:paddingEnd="7dp"
+                    android:text="Hủy"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/btnEditorSave"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/bg_pill_game"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:text="Lưu JSON"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Live Resize Dimensions Readout Badge (shown while dragging any edge/corner) -->
+            <TextView
+                android:id="@+id/tvResizeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_pill_ui"
+                android:fontFamily="monospace"
+                android:paddingStart="12dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="5dp"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <!-- Error Recovery Overlay -->
+            <LinearLayout
+                android:id="@+id/errorStateOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#E610151D"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvErrorMessage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:maxWidth="320dp"
+                    android:textColor="@color/status_warn"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnErrorFreeform"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:text="@string/tile_try_freeform"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        app:cornerRadius="8dp"
+                        app:strokeColor="@color/border_subtle" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnErrorShizuku"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="8dp"
+                        android:text="Hướng dẫn Shizuku"
+                        android:textAllCaps="false"
+                        android:textColor="@color/bg_canvas"
+                        android:textSize="11sp"
+                        app:backgroundTint="@color/accent_ui"
+                        app:cornerRadius="8dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Subtle Visual Corner Resize Grip (Bottom-Right) -->
+            <ImageView
+                android:id="@+id/ivResizeGrip"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="1dp"
+                android:contentDescription="Kéo góc để thu phóng cửa sổ"
+                android:src="@drawable/ic_resize_corner" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>
+

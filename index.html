@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SimPC v1.0.1 — Tải APK cho Android</title>
+  <title>SimPC v2.0.0 — Giao diện PC Desktop &amp; Chơi Game Chuột/Phím cho Android</title>
   <meta name="description" content="Không gian làm việc đa cửa sổ 1–4 ô và điều khiển chuột/bàn phím 2 chế độ cho Android qua Shizuku." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,7 +23,7 @@
           <rect x="20" y="78" width="68" height="6" rx="3" fill="#E6EDF3" />
         </svg>
         <span class="brand-name">SimPC</span>
-        <span class="version-chip">v1.0.1</span>
+        <span class="version-chip">v2.0.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Điều hướng chính">
@@ -40,31 +40,30 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <h1>Chạy 1–4 ứng dụng song song và chơi game Android bằng chuột, bàn phím như PC</h1>
+          <h1>Giao diện PC Desktop cửa sổ tự do và chơi game Android bằng chuột, bàn phím</h1>
           <p class="hero-lead">
-            Mở đồng thời nhiều game hoặc app nghe nhạc trong cùng một màn hình qua
-            <code>VirtualDisplay</code> + Shizuku, tách biệt rạch ròi Chế độ 1 (chỉ dùng chuột cho giao diện) và Chế độ 2 (xoay camera 360° + WASD đa chạm mà cảm ứng tay vẫn hoạt động bình thường).
+            Biến điện thoại Android thành màn hình PC kiểu Windows/Sentio với icon ngoài Desktop, menu Start, thanh Taskbar có tab từng app đang chạy và cửa sổ nổi <strong>kéo dãn thu phóng tự do cả 8 mép &amp; 4 góc</strong> — tích hợp sẵn Chế độ 1 (UI) và Chế độ 2 (Chuột xoay 360° + WASD + cảm ứng tay song song).
           </p>
 
           <div class="download-actions">
             <a
               id="btnPrimaryDownload"
               class="btn-primary"
-              href="./dist/SimPC-v1.0.1-release.apk"
-              download="SimPC-v1.0.1-release.apk"
+              href="./dist/SimPC-v2.0.0-release.apk"
+              download="SimPC-v2.0.0-release.apk"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              <span>Tải SimPC v1.0.1 (.apk)</span>
+              <span>Tải SimPC v2.0.0 (.apk)</span>
             </a>
 
             <a
               class="btn-secondary"
-              href="https://github.com/Tinh-Minh/SimulartorPC/raw/main/dist/SimPC-v1.0.1-release.apk"
-              download="SimPC-v1.0.1-release.apk"
+              href="https://github.com/Tinh-Minh/SimulartorPC/raw/main/dist/SimPC-v2.0.0-release.apk"
+              download="SimPC-v2.0.0-release.apk"
             >
               Link tải dự phòng (GitHub)
             </a>
@@ -73,7 +72,7 @@
           <dl class="apk-meta" aria-label="Thông số bản phát hành">
             <div>
               <dt>Dung lượng</dt>
-              <dd class="mono">11.45 MB</dd>
+              <dd class="mono">11.51 MB</dd>
             </div>
             <div>
               <dt>Yêu cầu hệ điều hành</dt>
@@ -84,14 +83,14 @@
               <dd class="mono">com.simpc.app</dd>
             </div>
             <div>
-              <dt>Quyền cần thiết</dt>
-              <dd class="mono">Shizuku (không Root)</dd>
+              <dt>Cửa sổ tự do</dt>
+              <dd class="mono">Tối đa 6 tab • Kéo 8 mép</dd>
             </div>
           </dl>
 
           <div class="checksum-bar">
             <span class="checksum-label">SHA-256</span>
-            <code id="shaValue" class="checksum-code">C7275C6CE70F2B1244D38993A3D68ACB794D011F08E758E06024ADF55984D429</code>
+            <code id="shaValue" class="checksum-code">DC8B901BCB3EEE15A05B0003ADE662FE38A24D4496068EEE5D2E02AE5C52921C</code>
             <button id="btnCopySha" type="button" class="btn-copy" aria-label="Sao chép mã SHA-256">
               Sao chép
             </button>
@@ -103,35 +102,35 @@
           <div class="stage-frame">
             <img
               id="stageImage"
-              src="web/screenshots/grid-2x2.png"
-              alt="SimPC chạy đồng thời 4 ứng dụng trong lưới 2x2 trên Android 14"
+              src="web/screenshots/desktop-floating.png"
+              alt="SimPC v2.0 chạy cửa sổ nổi tự do kéo thu phóng 8 mép trên Android 14"
               width="1920"
               height="1080"
             />
           </div>
           <p id="stageCaption" class="stage-caption">
-            Ảnh chụp kiểm chứng thực tế trên máy ảo Android 14 + Shizuku: 4 ứng dụng chạy song song trong lưới 2×2.
+            SimPC v2.0 kiểm chứng trên Android 14 + Shizuku: cửa sổ nổi chồng lớp kéo dãn 8 mép/góc tự do (Files thu nhỏ 859×523 nổi trên Clock 1190×749), có tab Taskbar &amp; đồng hồ/pin.
           </p>
           <div class="stage-tabs" role="tablist" aria-label="Chọn ảnh xem trước">
             <button type="button" role="tab" class="stage-tab is-active" aria-selected="true"
-              data-src="web/screenshots/grid-2x2.png"
-              data-caption="Ảnh chụp kiểm chứng thực tế trên máy ảo Android 14 + Shizuku: 4 ứng dụng chạy song song trong lưới 2×2.">
-              Lưới 4 ô (2×2)
+              data-src="web/screenshots/desktop-floating.png"
+              data-caption="SimPC v2.0 kiểm chứng trên Android 14 + Shizuku: cửa sổ nổi chồng lớp kéo dãn 8 mép/góc tự do (Files thu nhỏ 859×523 nổi trên Clock 1190×749), có tab Taskbar &amp; đồng hồ/pin.">
+              Cửa sổ tự do (v2.0)
+            </button>
+            <button type="button" role="tab" class="stage-tab" aria-selected="false"
+              data-src="web/screenshots/desktop-startmenu.png"
+              data-caption="Menu Start kiểu Windows góc dưới trái với ô tìm kiếm, lọc Chỉ Game và giữ icon để ghim ra màn hình Desktop.">
+              Start Menu &amp; Desktop
             </button>
             <button type="button" role="tab" class="stage-tab" aria-selected="false"
               data-src="web/screenshots/keymap-editor.png"
-              data-caption="Trình chỉnh phím kéo-thả trực quan phủ trực tiếp lên ứng dụng đang chạy, lưu cấu hình JSON riêng từng game.">
+              data-caption="Trình chỉnh phím kéo-thả trực quan phủ trực tiếp lên game đang chạy, tự co giãn theo kích thước cửa sổ và lưu JSON riêng từng game.">
               Chỉnh phím kéo-thả
             </button>
             <button type="button" role="tab" class="stage-tab" aria-selected="false"
               data-src="web/screenshots/mode2-game.png"
               data-caption="Chế độ 2 (Game) kích hoạt viền xanh ngọc, khóa chuột xoay camera 360° và hiển thị HUD gợi ý mờ.">
               Chế độ 2 • Game
-            </button>
-            <button type="button" role="tab" class="stage-tab" aria-selected="false"
-              data-src="web/screenshots/split-2h.png"
-              data-caption="Bố cục 2 ngang (2H) chạy song song 2 màn hình độc lập, đổi nhanh sang 1 Ô, 2V, 1+2 hoặc 2×2.">
-              2 ô ngang (2H)
             </button>
           </div>
         </div>
@@ -188,7 +187,7 @@
             <div class="step-body">
               <h3>Cài APK SimPC và Shizuku</h3>
               <p>
-                Tải file <code>SimPC-v1.0.1-release.apk</code> ở nút phía trên và cài đặt. Sau đó cài thêm
+                Tải file <code>SimPC-v2.0.0-release.apk</code> ở nút phía trên và cài đặt. Sau đó cài thêm
                 <a href="https://github.com/RikkaApps/Shizuku/releases" target="_blank" rel="noopener noreferrer">Shizuku chính thức từ GitHub</a>
                 (hoặc Google Play).
               </p>
@@ -281,7 +280,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>SimPC v1.0.1 — Mã nguồn mở tại <a href="https://github.com/Tinh-Minh/SimulartorPC" target="_blank" rel="noopener noreferrer">Tinh-Minh/SimulartorPC</a></span>
+      <span>SimPC v2.0.0 — Mã nguồn mở tại <a href="https://github.com/Tinh-Minh/SimulartorPC" target="_blank" rel="noopener noreferrer">Tinh-Minh/SimulartorPC</a></span>
       <span class="mono">Kotlin • MinSDK 29 • TargetSDK 35</span>
     </div>
   </footer>

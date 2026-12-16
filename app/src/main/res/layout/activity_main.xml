@@ -16,277 +16,373 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Multi-tile live desktop grid (1 to 4 concurrent VirtualDisplay tiles) -->
+    <!-- Full PC Desktop Surface (Wallpaper + Desktop Icons + Freeform Floating Windows + Start Menu) -->
     <FrameLayout
-        android:id="@+id/tileGridHost"
+        android:id="@+id/desktopCanvasHost"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:padding="4dp"
+        android:background="@color/bg_canvas"
         app:layout_constraintBottom_toTopOf="@id/taskbarDivider"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
 
-    <!-- Transient floating banner for Mode 1/2 feedback (auto-hides) -->
-    <TextView
-        android:id="@+id/tvModeBanner"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_pill_neutral"
-        android:elevation="8dp"
-        android:paddingStart="14dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="6dp"
-        android:textColor="@color/text_primary"
-        android:textSize="12sp"
-        android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <!-- Hairline border above desktop taskbar -->
-    <View
-        android:id="@+id/taskbarDivider"
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:background="@color/border_subtle"
-        app:layout_constraintBottom_toTopOf="@id/taskbarScroll"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
-
-    <!-- Compact Desktop Taskbar -->
-    <HorizontalScrollView
-        android:id="@+id/taskbarScroll"
-        android:layout_width="0dp"
-        android:layout_height="48dp"
-        android:background="@color/bg_surface"
-        android:fillViewport="true"
-        android:scrollbars="none"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
+        <!-- Layer 1: Desktop Shortcuts Grid -->
         <LinearLayout
-            android:id="@+id/taskbarContainer"
-            android:layout_width="wrap_content"
+            android:id="@+id/desktopWallpaperLayer"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp">
+            android:orientation="vertical"
+            android:padding="12dp">
 
-            <!-- App Launcher CTA -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnApps"
-                style="@style/SimPcTaskbarButton"
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvDesktopShortcuts"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false" />
+
+            <TextView
+                android:id="@+id/tvDesktopHint"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:text="@string/taskbar_apps"
-                app:backgroundTint="@color/bg_elevated"
-                app:icon="@drawable/ic_apps"
-                app:strokeColor="@color/border_subtle"
-                app:strokeWidth="1dp" />
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:background="@drawable/bg_pill_neutral"
+                android:paddingStart="14dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="6dp"
+                android:text="Chạm icon trên Desktop hoặc bấm Start để mở cửa sổ • Kéo mép/góc bất kỳ để thu phóng tự do"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
 
-            <View
-                android:layout_width="1dp"
-                android:layout_height="22dp"
-                android:layout_marginStart="5dp"
-                android:layout_marginEnd="5dp"
-                android:background="@color/border_subtle" />
+        <!-- Layer 2: Overlapping Freeform Floating Windows (drag, 8-edge resize, minimize, maximize, close) -->
+        <FrameLayout
+            android:id="@+id/floatingWindowsLayer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
 
-            <!-- Layout Switcher: 1, 2H, 2V, 1+2, 2x2 -->
+        <!-- Layer 3: Windows/Sentio Start Menu Panel (bottom-left above Start button) -->
+        <LinearLayout
+            android:id="@+id/startMenuPanel"
+            android:layout_width="380dp"
+            android:layout_height="380dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_pill_neutral"
+            android:elevation="24dp"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:visibility="gone">
+
             <LinearLayout
-                android:id="@+id/layoutPresetGroup"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/btnLayout1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:background="@drawable/bg_pill_neutral"
-                    android:fontFamily="monospace"
-                    android:gravity="center"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="1 Ô"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Start — Ứng dụng &amp; Game"
                     android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/btnLayout2H"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:layout_marginStart="3dp"
-                    android:background="@drawable/bg_pill_neutral"
-                    android:fontFamily="monospace"
-                    android:gravity="center"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="2H"
-                    android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/btnLayout2V"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:layout_marginStart="3dp"
-                    android:background="@drawable/bg_pill_neutral"
-                    android:fontFamily="monospace"
-                    android:gravity="center"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="2V"
-                    android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/btnLayout12"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:layout_marginStart="3dp"
-                    android:background="@drawable/bg_pill_neutral"
-                    android:fontFamily="monospace"
-                    android:gravity="center"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="1+2"
-                    android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/btnLayout2x2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:layout_marginStart="3dp"
-                    android:background="@drawable/bg_pill_neutral"
-                    android:fontFamily="monospace"
-                    android:gravity="center"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="2×2"
-                    android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="1dp"
-                android:layout_height="22dp"
-                android:layout_marginStart="5dp"
-                android:layout_marginEnd="5dp"
-                android:background="@color/border_subtle" />
-
-            <!-- Core 2-Mode Switcher: Mode 1 (UI only) vs Mode 2 (Gaming PC controls) -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:background="@drawable/bg_pill_neutral"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="2dp">
-
-                <TextView
-                    android:id="@+id/btnMode1Ui"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="@string/mode_1_short"
-                    android:textColor="@color/text_primary"
-                    android:textSize="11sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/btnMode2Game"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="2dp"
-                    android:gravity="center"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:text="@string/mode_2_short"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="1dp"
-                android:layout_height="22dp"
-                android:layout_marginStart="5dp"
-                android:layout_marginEnd="5dp"
-                android:background="@color/border_subtle" />
-
-            <!-- Keymap Editor & HUD visibility -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnEditKeymap"
-                style="@style/SimPcTaskbarButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:text="@string/taskbar_edit_keys"
-                app:icon="@drawable/ic_keyboard" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnToggleHud"
-                style="@style/SimPcTaskbarButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:text="@string/taskbar_hud_toggle"
-                app:icon="@drawable/ic_eye" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRotateLock"
-                style="@style/SimPcTaskbarButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:text="Ngang"
-                app:icon="@drawable/ic_rotate" />
-
-            <!-- Spacer pushes Shizuku status pill to right edge on wide screens -->
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <!-- Shizuku live status pill -->
-            <LinearLayout
-                android:id="@+id/btnShizukuStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_pill_warn"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp">
-
-                <ImageView
-                    android:id="@+id/ivShizukuIcon"
-                    android:layout_width="15dp"
-                    android:layout_height="15dp"
-                    android:contentDescription="Trạng thái Shizuku"
-                    android:src="@drawable/ic_shield"
-                    app:tint="@color/status_warn" />
-
-                <TextView
-                    android:id="@+id/tvShizukuStatus"
+                    android:id="@+id/tvStartPinHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/shizuku_not_running"
+                    android:text="Giữ icon để ghim Desktop"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/etStartSearch"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:layout_marginTop="8dp"
+                android:background="@color/bg_canvas"
+                android:hint="Tìm Free Fire, PUBG, Spotify, Chrome..."
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tabStartAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_pill_ui"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:text="Tất cả"
                     android:textColor="@color/text_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tabStartGames"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_pill_neutral"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:text="Chỉ Game"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
             </LinearLayout>
 
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvStartApps"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="8dp"
+                android:layout_weight="1" />
         </LinearLayout>
-    </HorizontalScrollView>
+
+        <!-- Transient floating mode / action banner -->
+        <TextView
+            android:id="@+id/tvModeBanner"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pill_neutral"
+            android:elevation="28dp"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Hairline divider above PC Taskbar -->
+    <View
+        android:id="@+id/taskbarDivider"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:background="@color/border_subtle"
+        app:layout_constraintBottom_toTopOf="@id/taskbarBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Windows / Sentio-style PC Taskbar -->
+    <LinearLayout
+        android:id="@+id/taskbarBar"
+        android:layout_width="0dp"
+        android:layout_height="46dp"
+        android:background="@color/bg_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <!-- Start Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStartMenu"
+            style="@style/SimPcTaskbarButton"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:text="Start"
+            android:textStyle="bold"
+            app:backgroundTint="@color/bg_elevated"
+            app:icon="@drawable/ic_apps"
+            app:iconTint="@color/accent_game"
+            app:strokeColor="@color/border_subtle"
+            app:strokeWidth="1dp" />
+
+        <!-- Quick Snap / Tile Arrange -->
+        <ImageButton
+            android:id="@+id/btnSnapArrange"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_pill_neutral"
+            android:contentDescription="Xếp gọn các cửa sổ đang mở"
+            android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_snap"
+            app:tint="@color/text_primary" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
+            android:background="@color/border_subtle" />
+
+        <!-- Scrollable Open Window Tabs (just like Windows Taskbar!) -->
+        <HorizontalScrollView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/taskbarTabsContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="5dp"
+            android:layout_marginEnd="5dp"
+            android:background="@color/border_subtle" />
+
+        <!-- 2-Mode Switcher Pill: Mode 1 (UI) vs Mode 2 (Game) -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_pill_neutral"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="2dp">
+
+            <TextView
+                android:id="@+id/btnMode1Ui"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:text="M1•UI"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnMode2Game"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginStart="2dp"
+                android:gravity="center"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:text="M2•Game"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Keymap Editor & HUD -->
+        <ImageButton
+            android:id="@+id/btnEditKeymap"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Chỉnh phím cho cửa sổ đang chọn"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_keyboard"
+            app:tint="@color/text_primary" />
+
+        <ImageButton
+            android:id="@+id/btnToggleHud"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Ẩn/hiện HUD phím"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_eye"
+            app:tint="@color/text_secondary" />
+
+        <ImageButton
+            android:id="@+id/btnRotateLock"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Khóa xoay ngang"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_rotate"
+            app:tint="@color/text_secondary" />
+
+        <!-- Shizuku Status Pill -->
+        <LinearLayout
+            android:id="@+id/btnShizukuStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_pill_warn"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp">
+
+            <ImageView
+                android:id="@+id/ivShizukuIcon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:contentDescription="Trạng thái Shizuku"
+                android:src="@drawable/ic_shield"
+                app:tint="@color/status_warn" />
+
+            <TextView
+                android:id="@+id/tvShizukuStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="Shizuku"
+                android:textColor="@color/text_primary"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- PC System Tray: Live Clock & Battery % -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvTrayClock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text="00:00"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvTrayBattery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text="--%"
+                android:textColor="@color/text_secondary"
+                android:textSize="9.5sp" />
+        </LinearLayout>
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
-

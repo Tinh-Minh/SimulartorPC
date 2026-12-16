@@ -1,15 +1,19 @@
 package com.simpc.app.ui
 
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.os.BatteryManager
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.InputDevice
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.KeyEvent
+import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -17,13 +21,20 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.simpc.app.R
 import com.simpc.app.apps.InstalledAppInfo
 import com.simpc.app.apps.InstalledAppRepository
 import com.simpc.app.databinding.ActivityMainBinding
-import com.simpc.app.display.TileLayoutMode
-import com.simpc.app.display.WorkspaceManager
-import com.simpc.app.display.WorkspaceUiState
+import com.simpc.app.databinding.ItemAppGridBinding
+import com.simpc.app.databinding.ItemDesktopShortcutBinding
+import com.simpc.app.databinding.ItemTaskbarTabBinding
+import com.simpc.app.desktop.DesktopShortcutStore
+import com.simpc.app.desktop.DesktopUiState
+import com.simpc.app.desktop.DesktopWindowManager
+import com.simpc.app.desktop.DesktopWindowState
+import com.simpc.app.desktop.WindowRect
 import com.simpc.app.input.AndroidTouchDispatcher
 import com.simpc.app.input.ControlMode
 import com.simpc.app.input.InputModeRouter
@@ -42,39 +53,57 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
- * SimPC Desktop Host Activity:
- * - Hosts 1 to 4 live concurrent app/game tiles powered by VirtualDisplay + Shizuku
- * - Implements the strict 2-mode control model:
- *     Mode 1 (UI): Mouse & keyboard control SimPC UI only; games do NOT receive mouse/keyboard
- *     Mode 2 (Game): Pointer Capture mouse look + WASD/keymaps for focused tile + physical touch always active
- * - Provides visual drag-and-drop Keymap Editor saving per-game JSON profiles
+ * SimPC v2.0 — Full PC / Sentio-style Desktop Environment for Android 10–15+:
+ * - Desktop wallpaper with pinned game/app shortcuts
+ * - Windows-style Start Menu (search, Games filter, pin to desktop)
+ * - Freeform overlapping floating windows (TextureView + VirtualDisplay via Shizuku):
+ *     * Drag titlebar to move freely, double-click to Maximize/Restore
+ *     * Drag ANY of the 8 edges or corners with mouse (↔/↕/↖↘/↗↙ hover cursors!) or finger to resize freely
+ *     * Minimize (−) to taskbar while keeping app live, Maximize/Restore (□), Close (×)
+ * - Windows Taskbar with live open window tabs, Quick Snap grid arrange, Clock & Battery tray
+ * - Strict Mode 1 (UI only) vs Mode 2 (Pointer Capture 360° mouse + WASD multi-touch + physical touch)
  */
-class MainActivity : AppCompatActivity(), TileWindowView.Listener {
+class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var shizukuBridge: ShizukuBridge
-    private lateinit var workspaceManager: WorkspaceManager
+    private lateinit var windowManager: DesktopWindowManager
     private lateinit var appRepository: InstalledAppRepository
     private lateinit var keymapRepository: KeymapRepository
+    private lateinit var shortcutStore: DesktopShortcutStore
 
     private val inputRouter = InputModeRouter(initialMode = ControlMode.MODE_1_UI)
     private lateinit var touchDispatcher: AndroidTouchDispatcher
-    private lateinit var tileEngines: List<KeymapEngine>
-    private lateinit var tileViews: List<TileWindowView>
+    private val uptimeClock = MonotonicClock { SystemClock.uptimeMillis() }
 
-    private val loadedProfiles = arrayOfNulls<KeymapProfile>(WorkspaceUiState.MAX_TILES)
-    private var editingTileIndex: Int? = null
+    private val windowViews = LinkedHashMap<Int, FloatingWindowView>()
+    private val windowEngines = LinkedHashMap<Int, KeymapEngine>()
+    private val loadedProfiles = HashMap<Int, KeymapProfile>()
+
+    private var editingWindowId: Int? = null
     private var draftEditingProfile: KeymapProfile? = null
     private var showHudInMode2: Boolean = true
     private var landscapeLocked: Boolean = false
 
-    private var cachedInstalledApps: List<InstalledAppInfo> = emptyList()
+    private var allInstalledApps: List<InstalledAppInfo> = emptyList()
+    private var startMenuGamesOnly: Boolean = false
+    private var startMenuQuery: String = ""
+
+    private lateinit var desktopShortcutAdapter: DesktopShortcutAdapter
+    private lateinit var startMenuAdapter: StartMenuAdapter
+
     private var previousMouseButtonState: Int = 0
+    private var lastTaskbarTabsSignature: String = ""
     private var cameraIdleJob: Job? = null
     private var bannerHideJob: Job? = null
-    private var currentRenderedLayout: TileLayoutMode? = null
+    private var trayClockJob: Job? = null
+
+    private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,42 +113,32 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
         enableImmersiveFullscreen()
 
         shizukuBridge = ShizukuBridge(applicationContext)
-        workspaceManager = WorkspaceManager(applicationContext)
+        windowManager = DesktopWindowManager(applicationContext)
         appRepository = InstalledAppRepository(applicationContext)
         keymapRepository = KeymapRepository(File(filesDir, "keymap_profiles"))
-
+        shortcutStore = DesktopShortcutStore(applicationContext)
         touchDispatcher = AndroidTouchDispatcher { shizukuBridge.service }
-        val uptimeClock = MonotonicClock { SystemClock.uptimeMillis() }
-        tileEngines = List(WorkspaceUiState.MAX_TILES) {
-            KeymapEngine(
-                synthesizer = VirtualTouchSynthesizer(touchDispatcher, uptimeClock),
-                clock = uptimeClock
-            )
-        }
-        tileViews = List(WorkspaceUiState.MAX_TILES) { index ->
-            TileWindowView(this).apply {
-                tileIndex = index
-                listener = this@MainActivity
-            }
-        }
 
+        setupDesktopShortcuts()
+        setupStartMenu()
         setupTaskbarControls()
         setupPointerCaptureHost()
         observeStateFlows()
+        startSystemTrayClock()
 
         shizukuBridge.register()
-        preloadInstalledApps()
+        loadInstalledApps()
     }
 
     override fun onResume() {
         super.onResume()
         enableImmersiveFullscreen()
         shizukuBridge.refreshStatus()
+        updateSystemTray()
     }
 
     override fun onPause() {
         super.onPause()
-        // Always release pointer capture & virtual fingers when backgrounding so no keys stick
         if (inputRouter.mode == ControlMode.MODE_2_GAME) {
             switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
         }
@@ -136,8 +155,9 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
 
     override fun onDestroy() {
         cameraIdleJob?.cancel()
-        tileEngines.forEach { it.releaseAll() }
-        workspaceManager.releaseAll(shizukuBridge.service)
+        trayClockJob?.cancel()
+        windowEngines.values.forEach { it.releaseAll() }
+        windowManager.releaseAll(shizukuBridge.service)
         shizukuBridge.unregister()
         super.onDestroy()
     }
@@ -150,38 +170,179 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
         controller.hide(WindowInsetsCompat.Type.systemBars())
     }
 
-    private fun preloadInstalledApps() {
+    private fun loadInstalledApps() {
         lifecycleScope.launch {
-            cachedInstalledApps = appRepository.loadLaunchableApps()
+            allInstalledApps = appRepository.loadLaunchableApps()
+            if (!shortcutStore.hasInitialized() && allInstalledApps.isNotEmpty()) {
+                // Pre-pin up to 8 games/popular apps on Desktop on first launch
+                val defaults = allInstalledApps.take(8).map { it.packageName }
+                shortcutStore.savePinnedPackages(defaults)
+            }
+            refreshDesktopShortcuts()
+            applyStartMenuFilter()
+        }
+    }
+
+    private fun setupDesktopShortcuts() {
+        desktopShortcutAdapter = DesktopShortcutAdapter(
+            onClick = { app ->
+                hideStartMenu()
+                openAppInFloatingWindow(app)
+            },
+            onLongClick = { app ->
+                shortcutStore.togglePin(app.packageName)
+                refreshDesktopShortcuts()
+                showTransientBanner("Đã gỡ '${app.label}' khỏi màn hình Desktop")
+            }
+        )
+        val spanCount = if (resources.configuration.screenWidthDp >= 600) 7 else 4
+        binding.rvDesktopShortcuts.layoutManager = GridLayoutManager(this, spanCount)
+        binding.rvDesktopShortcuts.adapter = desktopShortcutAdapter
+
+        binding.desktopWallpaperLayer.setOnClickListener {
+            hideStartMenu()
+        }
+    }
+
+    private fun refreshDesktopShortcuts() {
+        val pinned = shortcutStore.loadPinnedPackages().toSet()
+        val items = allInstalledApps.filter { it.packageName in pinned }
+        desktopShortcutAdapter.submit(items)
+    }
+
+    private fun setupStartMenu() {
+        startMenuAdapter = StartMenuAdapter(
+            onClick = { app ->
+                hideStartMenu()
+                openAppInFloatingWindow(app)
+            },
+            onLongClick = { app ->
+                val pinned = shortcutStore.togglePin(app.packageName)
+                refreshDesktopShortcuts()
+                showTransientBanner(
+                    if (pinned) "Đã ghim '${app.label}' ra màn hình Desktop"
+                    else "Đã gỡ '${app.label}' khỏi Desktop"
+                )
+            }
+        )
+        binding.rvStartApps.layoutManager = GridLayoutManager(this, 4)
+        binding.rvStartApps.adapter = startMenuAdapter
+
+        binding.tabStartAll.setOnClickListener {
+            startMenuGamesOnly = false
+            updateStartMenuTabs()
+            applyStartMenuFilter()
+        }
+        binding.tabStartGames.setOnClickListener {
+            startMenuGamesOnly = true
+            updateStartMenuTabs()
+            applyStartMenuFilter()
+        }
+        binding.etStartSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                startMenuQuery = s?.toString().orEmpty()
+                applyStartMenuFilter()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        updateStartMenuTabs()
+    }
+
+    private fun updateStartMenuTabs() {
+        binding.tabStartAll.setBackgroundResource(
+            if (!startMenuGamesOnly) R.drawable.bg_pill_ui else R.drawable.bg_pill_neutral
+        )
+        binding.tabStartGames.setBackgroundResource(
+            if (startMenuGamesOnly) R.drawable.bg_pill_game else R.drawable.bg_pill_neutral
+        )
+    }
+
+    private fun applyStartMenuFilter() {
+        val q = startMenuQuery.trim().lowercase()
+        val filtered = allInstalledApps.filter { app ->
+            (!startMenuGamesOnly || app.isGame) &&
+                (q.isEmpty() || app.label.lowercase().contains(q) || app.packageName.lowercase().contains(q))
+        }
+        startMenuAdapter.submit(filtered)
+    }
+
+    private fun toggleStartMenu() {
+        if (binding.startMenuPanel.visibility == View.VISIBLE) {
+            hideStartMenu()
+        } else {
+            if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+                switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
+            }
+            binding.startMenuPanel.visibility = View.VISIBLE
+            binding.startMenuPanel.bringToFront()
+        }
+    }
+
+    private fun hideStartMenu() {
+        binding.startMenuPanel.visibility = View.GONE
+    }
+
+    private fun openAppInFloatingWindow(app: InstalledAppInfo) {
+        if (!shizukuBridge.state.value.isReady) {
+            showTransientBanner("Shizuku chưa kết nối — chạm vào nút Shizuku góc dưới phải để cấp quyền.")
+            ShizukuGuideDialog.show(this, shizukuBridge)
+            return
+        }
+
+        val (deskW, deskH) = getDesktopSize()
+        val density = resources.displayMetrics.density
+        val minW = (240f * density).toInt()
+        val minH = (170f * density).toInt()
+        val step = (28f * density).toInt()
+
+        val id = windowManager.openOrFocusApp(
+            app = app,
+            desktopWidth = deskW,
+            desktopHeight = deskH,
+            minWidth = minW,
+            minHeight = minH,
+            cascadeStepPx = step
+        )
+        if (id == null) {
+            showTransientBanner("Đã đạt tối đa ${DesktopWindowManager.MAX_WINDOWS} cửa sổ mở cùng lúc. Hãy đóng bớt 1 tab.")
         }
     }
 
     private fun setupTaskbarControls() {
-        binding.btnApps.setOnClickListener {
-            openAppPickerForTile(workspaceManager.uiState.value.focusedTileIndex)
-        }
+        binding.btnStartMenu.setOnClickListener { toggleStartMenu() }
 
-        binding.btnLayout1.setOnClickListener { workspaceManager.setLayoutMode(TileLayoutMode.SINGLE) }
-        binding.btnLayout2H.setOnClickListener { workspaceManager.setLayoutMode(TileLayoutMode.SPLIT_HORIZONTAL) }
-        binding.btnLayout2V.setOnClickListener { workspaceManager.setLayoutMode(TileLayoutMode.SPLIT_VERTICAL) }
-        binding.btnLayout12.setOnClickListener { workspaceManager.setLayoutMode(TileLayoutMode.ONE_PLUS_TWO) }
-        binding.btnLayout2x2.setOnClickListener { workspaceManager.setLayoutMode(TileLayoutMode.GRID_2X2) }
+        binding.btnSnapArrange.setOnClickListener {
+            hideStartMenu()
+            val (deskW, deskH) = getDesktopSize()
+            windowManager.snapVisibleWindows(deskW, deskH, gapPx = (6 * resources.displayMetrics.density).toInt())
+            // Commit resized TextureViews to VirtualDisplay cleanly after layout settles
+            binding.floatingWindowsLayer.post {
+                windowViews.values.forEach { it.commitCurrentTextureToVirtualDisplay() }
+            }
+            showTransientBanner("Đã xếp gọn các cửa sổ đang mở (vẫn có thể kéo mép thu phóng tự do)")
+        }
 
         binding.btnMode1Ui.setOnClickListener {
             switchControlMode(ControlMode.MODE_1_UI, showBanner = true)
         }
         binding.btnMode2Game.setOnClickListener {
+            hideStartMenu()
             switchControlMode(ControlMode.MODE_2_GAME, showBanner = true)
         }
 
         binding.btnEditKeymap.setOnClickListener {
-            toggleKeymapEditorOnFocusedTile()
+            hideStartMenu()
+            toggleKeymapEditorOnFocusedWindow()
         }
 
         binding.btnToggleHud.setOnClickListener {
             showHudInMode2 = !showHudInMode2
-            renderAllTiles(workspaceManager.uiState.value)
-            showTransientBanner(if (showHudInMode2) "Đã hiện lớp gợi ý phím HUD trong Chế độ 2" else "Đã ẩn HUD gợi ý phím")
+            binding.btnToggleHud.setColorFilter(
+                ContextCompat.getColor(this, if (showHudInMode2) R.color.accent_ui else R.color.text_secondary)
+            )
+            renderDesktop(windowManager.uiState.value)
+            showTransientBanner(if (showHudInMode2) "Đã hiện lớp HUD gợi ý phím" else "Đã ẩn HUD gợi ý phím")
         }
 
         binding.btnRotateLock.setOnClickListener {
@@ -191,18 +352,18 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
             } else {
                 ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
-            binding.btnRotateLock.text = if (landscapeLocked) "Khóa ngang" else "Tự xoay"
+            binding.btnRotateLock.setColorFilter(
+                ContextCompat.getColor(this, if (landscapeLocked) R.color.accent_game else R.color.text_secondary)
+            )
+            showTransientBanner(if (landscapeLocked) "Đã khóa màn hình ngang" else "Đã bật tự động xoay")
         }
 
         binding.btnShizukuStatus.setOnClickListener {
+            hideStartMenu()
             ShizukuGuideDialog.show(this, shizukuBridge)
         }
     }
 
-    /**
-     * Configures View.OnCapturedPointerListener for true PC-style relative mouse rotation
-     * and full mouse button / wheel forwarding in Mode 2.
-     */
     private fun setupPointerCaptureHost() {
         binding.pointerCaptureHost.setOnCapturedPointerListener { _, event ->
             if (inputRouter.mode != ControlMode.MODE_2_GAME) {
@@ -210,12 +371,10 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
             }
             val engine = activeFocusedEngine() ?: return@setOnCapturedPointerListener false
 
-            // 1. Diff mouse button bitmask (catches BOTH USB and Bluetooth mice reliably!)
             syncMouseButtonBitmask(event.buttonState, engine)
 
             when (event.actionMasked) {
                 MotionEvent.ACTION_MOVE, MotionEvent.ACTION_HOVER_MOVE -> {
-                    // During Pointer Capture, event.x / event.y are raw relative deltas!
                     val dx = event.x
                     val dy = event.y
                     if (dx != 0f || dy != 0f) {
@@ -274,12 +433,13 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        // Let AlertDialogs or keymap editor handle keys normally when active
-        if (editingTileIndex != null) {
+        if (editingWindowId != null || binding.startMenuPanel.visibility == View.VISIBLE) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                hideStartMenu()
+            }
             return super.dispatchKeyEvent(event)
         }
 
-        // Only intercept physical hardware keyboards (leave virtual system volume/power alone!)
         if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
             event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
             event.keyCode == KeyEvent.KEYCODE_POWER
@@ -287,22 +447,22 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
             return super.dispatchKeyEvent(event)
         }
 
-        val focusedTile = workspaceManager.uiState.value.focusedTile
+        val focusedWin = windowManager.uiState.value.focusedWindow
         val engine = activeFocusedEngine()
 
         val outcome = when (event.action) {
             KeyEvent.ACTION_DOWN -> inputRouter.onKeyDown(
                 keyCode = event.keyCode,
                 repeatCount = event.repeatCount,
-                isCtrlPressed = event.isCtrlPressed,
+                isCtrlPressed = event.isCtrlPressed || event.isAltPressed,
                 activeEngine = engine,
-                allowMode1RawKeyboard = focusedTile.allowMode1Keyboard
+                allowMode1RawKeyboard = focusedWin?.tileSnapshot?.allowMode1Keyboard ?: false
             )
             KeyEvent.ACTION_UP -> inputRouter.onKeyUp(
                 keyCode = event.keyCode,
-                isCtrlPressed = event.isCtrlPressed,
+                isCtrlPressed = event.isCtrlPressed || event.isAltPressed,
                 activeEngine = engine,
-                allowMode1RawKeyboard = focusedTile.allowMode1Keyboard
+                allowMode1RawKeyboard = focusedWin?.tileSnapshot?.allowMode1Keyboard ?: false
             )
             else -> KeyRouteOutcome.PASS_TO_UI
         }
@@ -317,8 +477,11 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
 
             KeyRouteOutcome.CYCLED_TILE -> {
                 if (event.action == KeyEvent.ACTION_DOWN) {
-                    val nextIdx = workspaceManager.cycleFocusTile()
-                    showTransientBanner("Đang chọn Ô #${nextIdx + 1}")
+                    windowManager.cycleFocusWindow()?.let { nextId ->
+                        val title = windowManager.uiState.value.windows
+                            .firstOrNull { it.windowId == nextId }?.app?.label ?: "#$nextId"
+                        showTransientBanner("Đang chọn cửa sổ: $title")
+                    }
                 }
                 true
             }
@@ -326,7 +489,7 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
             KeyRouteOutcome.CONSUMED_BY_GAME_KEYMAP -> true
 
             KeyRouteOutcome.FORWARD_RAW_KEY_TO_TILE -> {
-                val displayId = focusedTile.displayId
+                val displayId = focusedWin?.tileSnapshot?.displayId ?: -1
                 if (displayId > 0) {
                     runCatching { shizukuBridge.service?.injectKeyEvent(event, displayId) }
                 }
@@ -339,20 +502,18 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
 
     private fun switchControlMode(targetMode: ControlMode, showBanner: Boolean) {
         if (targetMode == ControlMode.MODE_2_GAME) {
-            // Exit keymap editor first if open
-            if (editingTileIndex != null) {
-                editingTileIndex = null
+            if (editingWindowId != null) {
+                editingWindowId = null
                 draftEditingProfile = null
             }
-            val focused = workspaceManager.uiState.value.focusedTile
-            if (!focused.hasDisplay) {
-                showTransientBanner("Hãy mở 1 game vào Ô #${focused.tileIndex + 1} trước khi bật Chế độ 2!")
+            val focused = windowManager.uiState.value.focusedWindow
+            if (focused == null || !focused.tileSnapshot.hasDisplay) {
+                showTransientBanner("Hãy mở ít nhất 1 game trước khi bật Chế độ 2!")
                 inputRouter.setMode(ControlMode.MODE_1_UI, activeFocusedEngine())
                 applyPointerCaptureAndUiForCurrentMode(showBanner = false)
                 return
             }
         }
-
         inputRouter.setMode(targetMode, activeFocusedEngine())
         applyPointerCaptureAndUiForCurrentMode(showBanner = showBanner)
     }
@@ -364,8 +525,8 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
             binding.pointerCaptureHost.requestPointerCapture()
             startCameraIdleTicker()
             if (showBanner) {
-                val idx = workspaceManager.uiState.value.focusedTileIndex + 1
-                showTransientBanner(getString(R.string.mode2_entered_hint, idx))
+                val name = windowManager.uiState.value.focusedWindow?.app?.label ?: "Game"
+                showTransientBanner("Chế độ 2 (Game) đang bật cho $name — Nhấn F1 hoặc ESC để về Chế độ 1 (UI).")
             }
         } else {
             cameraIdleJob?.cancel()
@@ -378,7 +539,7 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
             }
         }
         updateModeToggleVisuals()
-        renderAllTiles(workspaceManager.uiState.value)
+        renderDesktop(windowManager.uiState.value)
     }
 
     private fun startCameraIdleTicker() {
@@ -391,166 +552,141 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
         }
     }
 
-    private fun observeStateFlows() {
-        lifecycleScope.launch {
-            shizukuBridge.state.collect { state ->
-                updateShizukuPill(state)
-            }
-        }
-
-        lifecycleScope.launch {
-            workspaceManager.uiState.collect { uiState ->
-                rebuildTileGridIfNeeded(uiState.layoutMode)
-                syncEnginesWithWorkspace(uiState)
-                updateLayoutButtons(uiState.layoutMode)
-                updateModeToggleVisuals()
-                renderAllTiles(uiState)
+    private fun startSystemTrayClock() {
+        trayClockJob?.cancel()
+        trayClockJob = lifecycleScope.launch {
+            while (isActive) {
+                updateSystemTray()
+                delay(20_000L)
             }
         }
     }
 
-    private fun syncEnginesWithWorkspace(uiState: WorkspaceUiState) {
-        uiState.tiles.forEachIndexed { idx, tile ->
-            val pkg = tile.packageName
-            if (pkg != null) {
-                if (loadedProfiles[idx]?.packageName != pkg) {
-                    loadedProfiles[idx] = keymapRepository.loadOrCreateDefault(pkg, tile.appLabel ?: pkg)
-                }
-            } else {
-                loadedProfiles[idx] = null
+    private fun updateSystemTray() {
+        binding.tvTrayClock.text = timeFormat.format(Date())
+        val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val pct = if (level >= 0 && scale > 0) (level * 100) / scale else -1
+        binding.tvTrayBattery.text = if (pct >= 0) "$pct%" else "--%"
+    }
+
+    private fun observeStateFlows() {
+        lifecycleScope.launch {
+            shizukuBridge.state.collect { updateShizukuPill(it) }
+        }
+        lifecycleScope.launch {
+            windowManager.uiState.collect { uiState ->
+                syncWindowViewsAndEngines(uiState)
+                renderDesktop(uiState)
+                renderTaskbarTabs(uiState)
+                updateModeToggleVisuals()
             }
-            tileEngines[idx].configure(
-                displayId = tile.displayId,
-                width = tile.width.coerceAtLeast(1),
-                height = tile.height.coerceAtLeast(1),
-                profile = loadedProfiles[idx]
+        }
+    }
+
+    private fun syncWindowViewsAndEngines(uiState: DesktopUiState) {
+        val activeIds = uiState.windows.mapTo(HashSet()) { it.windowId }
+
+        // Remove closed windows cleanly
+        val staleIds = windowViews.keys.filterNot { it in activeIds }
+        for (id in staleIds) {
+            windowViews.remove(id)?.let { binding.floatingWindowsLayer.removeView(it) }
+            windowEngines.remove(id)?.releaseAll()
+            loadedProfiles.remove(id)
+            if (editingWindowId == id) {
+                editingWindowId = null
+                draftEditingProfile = null
+            }
+        }
+
+        // Create view & engine for newly opened windows
+        for (win in uiState.windows) {
+            if (!windowViews.containsKey(win.windowId)) {
+                val view = FloatingWindowView(this).apply {
+                    windowId = win.windowId
+                    listener = this@MainActivity
+                }
+                windowViews[win.windowId] = view
+                binding.floatingWindowsLayer.addView(view)
+            }
+            val engine = windowEngines.getOrPut(win.windowId) {
+                KeymapEngine(VirtualTouchSynthesizer(touchDispatcher, uptimeClock), uptimeClock)
+            }
+            val profile = loadedProfiles.getOrPut(win.windowId) {
+                keymapRepository.loadOrCreateDefault(win.app.packageName, win.app.label)
+            }
+            engine.configure(
+                displayId = win.tileSnapshot.displayId,
+                width = win.tileSnapshot.width.coerceAtLeast(1),
+                height = win.tileSnapshot.height.coerceAtLeast(1),
+                profile = profile
             )
         }
     }
 
-    /**
-     * Arranges 1 to 4 persistent [TileWindowView]s in desktop grid formations without destroying
-     * hidden tiles' VirtualDisplays when toggling between 1-tile and 2x2 views.
-     */
-    private fun rebuildTileGridIfNeeded(mode: TileLayoutMode) {
-        if (currentRenderedLayout == mode) return
-        currentRenderedLayout = mode
+    private fun renderDesktop(uiState: DesktopUiState) {
+        val focusedId = uiState.focusedWindow?.windowId
+        val sortedByZ = uiState.windows.sortedBy { it.zIndex }
 
-        // Detach tile views cleanly from old parents
-        tileViews.forEach { tv ->
-            (tv.parent as? ViewGroup)?.removeView(tv)
-        }
-        binding.tileGridHost.removeAllViews()
-
-        val gap = (4 * resources.displayMetrics.density).toInt()
-
-        fun weightedParams(w: Int, h: Int, weight: Float, marginEnd: Int = 0, marginBottom: Int = 0) =
-            LinearLayout.LayoutParams(w, h, weight).apply {
-                this.marginEnd = marginEnd
-                this.bottomMargin = marginBottom
-            }
-
-        val rootContainer: View = when (mode) {
-            TileLayoutMode.SINGLE -> {
-                tileViews[0].layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                tileViews[0]
-            }
-
-            TileLayoutMode.SPLIT_HORIZONTAL -> LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                addView(tileViews[0], weightedParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f, marginEnd = gap))
-                addView(tileViews[1], weightedParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-            }
-
-            TileLayoutMode.SPLIT_VERTICAL -> LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                addView(tileViews[0], weightedParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f, marginBottom = gap))
-                addView(tileViews[1], weightedParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            }
-
-            TileLayoutMode.ONE_PLUS_TWO -> LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                addView(tileViews[0], weightedParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.35f, marginEnd = gap))
-                val rightCol = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    addView(tileViews[1], weightedParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f, marginBottom = gap))
-                    addView(tileViews[2], weightedParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-                }
-                addView(rightCol, weightedParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-            }
-
-            TileLayoutMode.GRID_2X2 -> LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                val topRow = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    addView(tileViews[0], weightedParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f, marginEnd = gap))
-                    addView(tileViews[1], weightedParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-                }
-                val bottomRow = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    addView(tileViews[2], weightedParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f, marginEnd = gap))
-                    addView(tileViews[3], weightedParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-                }
-                addView(topRow, weightedParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f, marginBottom = gap))
-                addView(bottomRow, weightedParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            }
-        }
-
-        binding.tileGridHost.addView(rootContainer)
-    }
-
-    private fun renderAllTiles(uiState: WorkspaceUiState) {
-        uiState.tiles.forEachIndexed { idx, tile ->
-            val editingThis = editingTileIndex == idx
-            val prof = if (editingThis) draftEditingProfile else loadedProfiles[idx]
-            tileViews[idx].render(
-                snapshot = tile,
-                isFocused = uiState.focusedTileIndex == idx,
+        for (win in sortedByZ) {
+            val view = windowViews[win.windowId] ?: continue
+            val editingThis = editingWindowId == win.windowId
+            val prof = if (editingThis) draftEditingProfile else loadedProfiles[win.windowId]
+            view.render(
+                state = win,
+                isFocused = win.windowId == focusedId,
                 controlMode = inputRouter.mode,
                 profile = prof,
                 showHudInMode2 = showHudInMode2,
-                editingThisTile = editingThis
+                editingThisWindow = editingThis
             )
+            // Keep child stacking order strictly aligned with zIndex
+            view.bringToFront()
         }
+
+        val hasVisibleWindow = uiState.windows.any { !it.isMinimized }
+        binding.tvDesktopHint.visibility = if (hasVisibleWindow) View.GONE else View.VISIBLE
     }
 
-    private fun updateLayoutButtons(active: TileLayoutMode) {
-        val map = listOf(
-            binding.btnLayout1 to TileLayoutMode.SINGLE,
-            binding.btnLayout2H to TileLayoutMode.SPLIT_HORIZONTAL,
-            binding.btnLayout2V to TileLayoutMode.SPLIT_VERTICAL,
-            binding.btnLayout12 to TileLayoutMode.ONE_PLUS_TWO,
-            binding.btnLayout2x2 to TileLayoutMode.GRID_2X2
-        )
-        for ((view, mode) in map) {
-            val selected = mode == active
-            view.setBackgroundResource(if (selected) R.drawable.bg_pill_ui else R.drawable.bg_pill_neutral)
-            view.setTextColor(
-                ContextCompat.getColor(
-                    this,
-                    if (selected) R.color.text_primary else R.color.text_secondary
-                )
-            )
+    private fun renderTaskbarTabs(uiState: DesktopUiState) {
+        val focusedId = uiState.focusedWindow?.windowId
+        val signature = buildString {
+            append(inputRouter.mode.name).append('|').append(focusedId).append('|')
+            for (win in uiState.windows) {
+                append(win.windowId).append(':').append(win.isMinimized).append(',')
+            }
         }
+        if (signature == lastTaskbarTabsSignature) return
+        lastTaskbarTabsSignature = signature
+
+        binding.taskbarTabsContainer.removeAllViews()
+        val inflater = LayoutInflater.from(this)
+
+        for (win in uiState.windows) {
+            val tabBinding = ItemTaskbarTabBinding.inflate(inflater, binding.taskbarTabsContainer, false)
+            tabBinding.ivTabIcon.setImageDrawable(win.app.icon)
+            tabBinding.tvTabTitle.text = win.app.label
+
+            val isFocused = win.windowId == focusedId && !win.isMinimized
+            val indicatorColor = when {
+                win.isMinimized -> R.color.border_subtle
+                isFocused && inputRouter.mode == ControlMode.MODE_2_GAME -> R.color.accent_game
+                isFocused -> R.color.accent_ui
+                else -> R.color.text_secondary
+            }
+            tabBinding.tabActiveIndicator.setBackgroundColor(ContextCompat.getColor(this, indicatorColor))
+            tabBinding.taskbarTabRoot.alpha = if (win.isMinimized) 0.65f else 1.0f
+            tabBinding.taskbarTabRoot.setBackgroundResource(
+                if (isFocused) R.drawable.bg_pill_ui else R.drawable.bg_pill_neutral
+            )
+            tabBinding.root.setOnClickListener {
+                hideStartMenu()
+                windowManager.onTaskbarTabClicked(win.windowId)
+            }
+            binding.taskbarTabsContainer.addView(tabBinding.root)
+        }
+        binding.taskbarTabsContainer.requestLayout()
     }
 
     private fun updateModeToggleVisuals() {
@@ -570,134 +706,144 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
             is ShizukuState.Connected -> {
                 binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_game)
                 binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.accent_game))
-                binding.tvShizukuStatus.text = getString(R.string.shizuku_connected)
+                binding.tvShizukuStatus.text = "OK"
             }
             ShizukuState.Connecting -> {
                 binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_ui)
                 binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.accent_ui))
-                binding.tvShizukuStatus.text = getString(R.string.shizuku_connecting)
+                binding.tvShizukuStatus.text = "..."
             }
             ShizukuState.PermissionRequired -> {
                 binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_warn)
                 binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.status_warn))
-                binding.tvShizukuStatus.text = getString(R.string.shizuku_need_perm)
+                binding.tvShizukuStatus.text = "Cấp quyền"
             }
             ShizukuState.NotRunning -> {
                 binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_warn)
                 binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.status_warn))
-                binding.tvShizukuStatus.text = getString(R.string.shizuku_not_running)
+                binding.tvShizukuStatus.text = "Chưa chạy"
             }
             ShizukuState.NotInstalled, is ShizukuState.Error -> {
                 binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_danger)
                 binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.status_danger))
-                binding.tvShizukuStatus.text = if (state is ShizukuState.NotInstalled) {
-                    getString(R.string.shizuku_not_installed)
-                } else {
-                    "Shizuku lỗi"
-                }
+                binding.tvShizukuStatus.text = "Shizuku!"
             }
         }
     }
 
-    private fun toggleKeymapEditorOnFocusedTile() {
-        val focused = workspaceManager.uiState.value.focusedTile
-        if (editingTileIndex != null) {
-            editingTileIndex = null
+    private fun toggleKeymapEditorOnFocusedWindow() {
+        val focused = windowManager.uiState.value.focusedWindow
+        if (editingWindowId != null) {
+            editingWindowId = null
             draftEditingProfile = null
-            renderAllTiles(workspaceManager.uiState.value)
+            renderDesktop(windowManager.uiState.value)
             return
         }
-        val pkg = focused.packageName
-        if (pkg == null) {
-            Toast.makeText(this, "Hãy mở 1 game vào Ô #${focused.tileIndex + 1} trước khi chỉnh phím.", Toast.LENGTH_SHORT).show()
+        if (focused == null) {
+            Toast.makeText(this, "Hãy mở ít nhất 1 game trước khi chỉnh phím.", Toast.LENGTH_SHORT).show()
             return
         }
-        // Editing always runs in Mode 1 so mouse cursor can drag buttons cleanly
         if (inputRouter.mode == ControlMode.MODE_2_GAME) {
             switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
         }
-        editingTileIndex = focused.tileIndex
-        draftEditingProfile = loadedProfiles[focused.tileIndex]
-            ?: keymapRepository.loadOrCreateDefault(pkg, focused.appLabel ?: pkg)
-        renderAllTiles(workspaceManager.uiState.value)
-        showTransientBanner("Đang chỉnh phím cho ${focused.appLabel} — Kéo nút khớp HUD game, chạm đúp nút để đổi phím")
-    }
-
-    private fun openAppPickerForTile(tileIndex: Int) {
-        if (inputRouter.mode == ControlMode.MODE_2_GAME) {
-            switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
-        }
-        lifecycleScope.launch {
-            if (cachedInstalledApps.isEmpty()) {
-                cachedInstalledApps = appRepository.loadLaunchableApps()
-            }
-            AppPickerDialog.show(this@MainActivity, tileIndex, cachedInstalledApps) { selectedApp ->
-                workspaceManager.launchAppInTile(tileIndex, selectedApp, shizukuBridge.service)
-            }
-        }
+        editingWindowId = focused.windowId
+        draftEditingProfile = loadedProfiles[focused.windowId]
+            ?: keymapRepository.loadOrCreateDefault(focused.app.packageName, focused.app.label)
+        renderDesktop(windowManager.uiState.value)
+        showTransientBanner("Đang chỉnh phím cho ${focused.app.label} — Kéo nút khớp HUD game, chạm đúp nút để đổi phím")
     }
 
     private fun activeFocusedEngine(): KeymapEngine? {
-        val idx = workspaceManager.uiState.value.focusedTileIndex
-        return tileEngines.getOrNull(idx)
+        val id = windowManager.uiState.value.focusedWindow?.windowId ?: return null
+        return windowEngines[id]
     }
 
     private fun showTransientBanner(message: String) {
         bannerHideJob?.cancel()
         binding.tvModeBanner.text = message
         binding.tvModeBanner.visibility = View.VISIBLE
+        binding.tvModeBanner.bringToFront()
         bannerHideJob = lifecycleScope.launch {
             delay(3200L)
             binding.tvModeBanner.visibility = View.GONE
         }
     }
 
-    // --- TileWindowView.Listener implementation ---
+    // --- FloatingWindowView.Listener ---
 
-    override fun onTileSurfaceAvailable(tileIndex: Int, surface: Surface, width: Int, height: Int) {
-        workspaceManager.onTileSurfaceReady(tileIndex, surface, width, height, shizukuBridge.service)
+    override fun getDesktopSize(): Pair<Int, Int> {
+        val w = binding.floatingWindowsLayer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val h = binding.floatingWindowsLayer.height.takeIf { it > 0 }
+            ?: (resources.displayMetrics.heightPixels - (48 * resources.displayMetrics.density).toInt())
+        return w to h
     }
 
-    override fun onTileSurfaceDestroyed(tileIndex: Int) {
-        tileEngines[tileIndex].releaseAll()
-        workspaceManager.onTileSurfaceDestroyed(tileIndex, shizukuBridge.service)
-    }
-
-    override fun onTileFocused(tileIndex: Int) {
-        val prevIdx = workspaceManager.uiState.value.focusedTileIndex
-        if (prevIdx != tileIndex) {
-            tileEngines[prevIdx].releaseVirtualInputsOnly()
-            workspaceManager.focusTile(tileIndex)
+    override fun onWindowFocused(windowId: Int) {
+        hideStartMenu()
+        val prevId = windowManager.uiState.value.focusedWindow?.windowId
+        if (prevId != windowId) {
+            if (prevId != null) {
+                windowEngines[prevId]?.releaseVirtualInputsOnly()
+            }
+            windowManager.bringToFront(windowId)
         }
     }
 
-    override fun onPickAppRequested(tileIndex: Int) {
-        openAppPickerForTile(tileIndex)
+    override fun onWindowBoundsDragging(windowId: Int, newBounds: WindowRect) {
+        windowManager.updateBoundsLive(windowId, newBounds, exitMaximized = true)
     }
 
-    override fun onCloseTileRequested(tileIndex: Int) {
-        if (editingTileIndex == tileIndex) {
-            editingTileIndex = null
-            draftEditingProfile = null
+    override fun onWindowSurfaceCommitted(windowId: Int, surface: Surface, contentWidth: Int, contentHeight: Int) {
+        windowManager.commitWindowSurface(windowId, surface, contentWidth, contentHeight, shizukuBridge.service)
+    }
+
+    override fun onWindowSurfaceDestroyed(windowId: Int) {
+        windowEngines[windowId]?.releaseAll()
+        windowManager.onWindowSurfaceDestroyed(windowId, shizukuBridge.service)
+    }
+
+    override fun onWindowMinimizeRequested(windowId: Int) {
+        if (inputRouter.mode == ControlMode.MODE_2_GAME &&
+            windowManager.uiState.value.focusedWindow?.windowId == windowId
+        ) {
+            switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
         }
-        tileEngines[tileIndex].releaseAll()
-        workspaceManager.closeTile(tileIndex, shizukuBridge.service)
+        windowEngines[windowId]?.releaseVirtualInputsOnly()
+        windowManager.minimizeWindow(windowId)
     }
 
-    override fun onBackKeyRequested(tileIndex: Int) {
-        workspaceManager.sendBackToTile(tileIndex, shizukuBridge.service)
+    override fun onWindowMaximizeToggleRequested(windowId: Int) {
+        val (deskW, deskH) = getDesktopSize()
+        windowManager.toggleMaximize(windowId, deskW, deskH)
+        binding.floatingWindowsLayer.post {
+            windowViews[windowId]?.commitCurrentTextureToVirtualDisplay()
+        }
     }
 
-    override fun onFreeformFallbackRequested(tileIndex: Int) {
-        workspaceManager.launchTileInFreeform(tileIndex, shizukuBridge.service)
+    override fun onWindowCloseRequested(windowId: Int) {
+        if (inputRouter.mode == ControlMode.MODE_2_GAME &&
+            windowManager.uiState.value.focusedWindow?.windowId == windowId
+        ) {
+            switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
+        }
+        windowEngines[windowId]?.releaseAll()
+        windowManager.closeWindow(windowId, shizukuBridge.service)
+    }
+
+    override fun onWindowBackRequested(windowId: Int) {
+        windowManager.sendBackToWindow(windowId, shizukuBridge.service)
+    }
+
+    override fun onWindowFreeformRequested(windowId: Int) {
+        windowManager.launchWindowFreeform(windowId, shizukuBridge.service)
     }
 
     override fun onOpenShizukuGuideRequested() {
         ShizukuGuideDialog.show(this, shizukuBridge)
     }
 
-    override fun onPhysicalTouch(tileIndex: Int, action: Int, pointerId: Int, displayX: Float, displayY: Float) {
-        val engine = tileEngines[tileIndex]
+    override fun onPhysicalTouch(windowId: Int, action: Int, pointerId: Int, displayX: Float, displayY: Float) {
+        val engine = windowEngines[windowId] ?: return
         when (action) {
             MotionEvent.ACTION_DOWN -> engine.onPhysicalTouchDown(pointerId, displayX, displayY)
             MotionEvent.ACTION_MOVE -> engine.onPhysicalTouchMove(pointerId, displayX, displayY)
@@ -705,65 +851,115 @@ class MainActivity : AppCompatActivity(), TileWindowView.Listener {
         }
     }
 
-    override fun onPhysicalTouchAllReleased(tileIndex: Int) {
-        tileEngines[tileIndex].releasePhysicalTouches()
+    override fun onPhysicalTouchAllReleased(windowId: Int) {
+        windowEngines[windowId]?.releasePhysicalTouches()
     }
 
-    override fun onMode1MouseBlockedOnTile(tileIndex: Int) {
+    override fun onMode1MouseBlockedOnWindow(windowId: Int) {
         showTransientBanner(getString(R.string.mode1_mouse_blocked_hint))
     }
 
-    override fun onEditorAddButtonRequested(tileIndex: Int) {
+    override fun onEditorAddButtonRequested(windowId: Int) {
         val draft = draftEditingProfile ?: return
         KeymapProfileDialog.showBindKeyDialog(this, existingButton = null) { newButton ->
             draftEditingProfile = draft.copy(buttons = draft.buttons + newButton)
-            renderAllTiles(workspaceManager.uiState.value)
+            renderDesktop(windowManager.uiState.value)
         }
     }
 
-    override fun onEditorSettingsRequested(tileIndex: Int) {
+    override fun onEditorSettingsRequested(windowId: Int) {
         val draft = draftEditingProfile ?: return
         KeymapProfileDialog.showSettings(this, draft, keymapRepository) { updated ->
             draftEditingProfile = updated
-            renderAllTiles(workspaceManager.uiState.value)
+            renderDesktop(windowManager.uiState.value)
         }
     }
 
-    override fun onEditorDeleteButtonRequested(tileIndex: Int, buttonId: String) {
+    override fun onEditorDeleteButtonRequested(windowId: Int, buttonId: String) {
         val draft = draftEditingProfile ?: return
         draftEditingProfile = draft.copy(buttons = draft.buttons.filterNot { it.id == buttonId })
-        renderAllTiles(workspaceManager.uiState.value)
+        renderDesktop(windowManager.uiState.value)
     }
 
-    override fun onEditorButtonRebindRequested(tileIndex: Int, button: KeyButtonConfig) {
+    override fun onEditorButtonRebindRequested(windowId: Int, button: KeyButtonConfig) {
         val draft = draftEditingProfile ?: return
         KeymapProfileDialog.showBindKeyDialog(this, existingButton = button) { updatedBtn ->
             draftEditingProfile = draft.copy(
                 buttons = draft.buttons.map { if (it.id == updatedBtn.id) updatedBtn else it }
             )
-            renderAllTiles(workspaceManager.uiState.value)
+            renderDesktop(windowManager.uiState.value)
         }
     }
 
-    override fun onEditorProfileDraftChanged(tileIndex: Int, profile: KeymapProfile) {
+    override fun onEditorProfileDraftChanged(windowId: Int, profile: KeymapProfile) {
         draftEditingProfile = profile
     }
 
-    override fun onEditorSaveRequested(tileIndex: Int) {
+    override fun onEditorSaveRequested(windowId: Int) {
         val draft = draftEditingProfile ?: return
         val saved = keymapRepository.saveProfile(draft)
-        loadedProfiles[tileIndex] = draft
-        tileEngines[tileIndex].updateProfile(draft)
-        editingTileIndex = null
+        loadedProfiles[windowId] = draft
+        windowEngines[windowId]?.updateProfile(draft)
+        editingWindowId = null
         draftEditingProfile = null
-        renderAllTiles(workspaceManager.uiState.value)
+        renderDesktop(windowManager.uiState.value)
         showTransientBanner(if (saved) "Đã lưu hồ sơ phím JSON cho ${draft.displayName}" else "Lưu hồ sơ phím thất bại")
     }
 
-    override fun onEditorCancelRequested(tileIndex: Int) {
-        editingTileIndex = null
+    override fun onEditorCancelRequested(windowId: Int) {
+        editingWindowId = null
         draftEditingProfile = null
-        renderAllTiles(workspaceManager.uiState.value)
+        renderDesktop(windowManager.uiState.value)
+    }
+
+    // --- Adapters ---
+
+    private class DesktopShortcutAdapter(
+        private val onClick: (InstalledAppInfo) -> Unit,
+        private val onLongClick: (InstalledAppInfo) -> Unit
+    ) : RecyclerView.Adapter<DesktopShortcutAdapter.VH>() {
+        private var items: List<InstalledAppInfo> = emptyList()
+        fun submit(newItems: List<InstalledAppInfo>) {
+            items = newItems
+            notifyDataSetChanged()
+        }
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val b = ItemDesktopShortcutBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            return VH(b)
+        }
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val item = items[position]
+            holder.binding.ivShortcutIcon.setImageDrawable(item.icon)
+            holder.binding.tvShortcutLabel.text = item.label
+            holder.binding.root.setOnClickListener { onClick(item) }
+            holder.binding.root.setOnLongClickListener { onLongClick(item); true }
+        }
+        override fun getItemCount(): Int = items.size
+        class VH(val binding: ItemDesktopShortcutBinding) : RecyclerView.ViewHolder(binding.root)
+    }
+
+    private class StartMenuAdapter(
+        private val onClick: (InstalledAppInfo) -> Unit,
+        private val onLongClick: (InstalledAppInfo) -> Unit
+    ) : RecyclerView.Adapter<StartMenuAdapter.VH>() {
+        private var items: List<InstalledAppInfo> = emptyList()
+        fun submit(newItems: List<InstalledAppInfo>) {
+            items = newItems
+            notifyDataSetChanged()
+        }
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val b = ItemAppGridBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            return VH(b)
+        }
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val item = items[position]
+            holder.binding.ivAppIcon.setImageDrawable(item.icon)
+            holder.binding.tvAppLabel.text = item.label
+            holder.binding.tvGameTag.visibility = if (item.isGame) View.VISIBLE else View.GONE
+            holder.binding.root.setOnClickListener { onClick(item) }
+            holder.binding.root.setOnLongClickListener { onLongClick(item); true }
+        }
+        override fun getItemCount(): Int = items.size
+        class VH(val binding: ItemAppGridBinding) : RecyclerView.ViewHolder(binding.root)
     }
 }
-
