@@ -21,6 +21,7 @@ import com.simpc.app.desktop.DesktopWindowState
 import com.simpc.app.desktop.ResizeHandle
 import com.simpc.app.desktop.WindowBoundsEngine
 import com.simpc.app.desktop.WindowRect
+import com.simpc.app.desktop.WindowScaleMode
 import com.simpc.app.display.DisplayBackend
 import com.simpc.app.input.ControlMode
 import com.simpc.app.input.DisplayCoordinateMapper
@@ -50,6 +51,7 @@ class FloatingWindowView @JvmOverloads constructor(
         fun onWindowCloseRequested(windowId: Int)
         fun onWindowBackRequested(windowId: Int)
         fun onWindowFreeformRequested(windowId: Int)
+        fun onWindowScaleModeCycleRequested(windowId: Int)
         fun onOpenShizukuGuideRequested()
         fun onPhysicalTouch(windowId: Int, action: Int, pointerId: Int, displayX: Float, displayY: Float)
         fun onPhysicalTouchAllReleased(windowId: Int)
@@ -208,11 +210,17 @@ class FloatingWindowView @JvmOverloads constructor(
         return true
     }
 
+    private fun resolveTargetBufferSize(contentWidth: Int, contentHeight: Int): Pair<Int, Int> {
+        val mode = currentState?.scaleMode ?: WindowScaleMode.FIT_16_9
+        return mode.resolveDisplaySize(contentWidth, contentHeight)
+    }
+
     private fun setupTextureSurface() {
         binding.windowTextureView.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
                 activeSurfaceTexture = surfaceTexture
-                surfaceTexture.setDefaultBufferSize(width.coerceAtLeast(64), height.coerceAtLeast(64))
+                val (bufW, bufH) = resolveTargetBufferSize(width, height)
+                surfaceTexture.setDefaultBufferSize(bufW, bufH)
                 activeSurface?.release()
                 val surface = Surface(surfaceTexture)
                 activeSurface = surface
@@ -221,10 +229,15 @@ class FloatingWindowView @JvmOverloads constructor(
 
             override fun onSurfaceTextureSizeChanged(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
                 activeSurfaceTexture = surfaceTexture
-                surfaceTexture.setDefaultBufferSize(width.coerceAtLeast(64), height.coerceAtLeast(64))
-                // Commit immediately for non-drag resizes (Maximize, Restore, Snap Grid);
-                // during interactive edge drags we commit once on finger/mouse release for 60fps smoothness.
-                if (activeResizeHandle == ResizeHandle.NONE) {
+                val mode = currentState?.scaleMode ?: WindowScaleMode.FIT_16_9
+                val (bufW, bufH) = mode.resolveDisplaySize(width, height)
+                // Always keep BufferQueue locked to the full VirtualDisplay resolution (e.g. 1536x864)
+                // so hardware GPU scaling renders the ENTIRE game cleanly at every shrunk window size!
+                surfaceTexture.setDefaultBufferSize(bufW, bufH)
+                // In fixed-aspect modes (16:9 / 20:9 / 9:16), VirtualDisplay resolution does NOT change
+                // when resizing the window -> zero display teardown, zero game reload!
+                // In REFLOW mode, commit immediately for non-drag resizes (Maximize, Restore, Snap Grid).
+                if (!mode.isFixedViewport && activeResizeHandle == ResizeHandle.NONE) {
                     commitCurrentTextureToVirtualDisplay()
                 }
             }
@@ -243,16 +256,27 @@ class FloatingWindowView @JvmOverloads constructor(
 
     fun commitCurrentTextureToVirtualDisplay() {
         val st = activeSurfaceTexture ?: return
-        val w = binding.windowTextureView.width
-        val h = binding.windowTextureView.height
-        if (w < 64 || h < 64) return
+        val mode = currentState?.scaleMode ?: WindowScaleMode.FIT_16_9
+        val contentW = if (mode.isFixedViewport) {
+            binding.windowTextureView.width.coerceAtLeast(64)
+        } else {
+            binding.windowContentHost.width.takeIf { it >= 64 } ?: binding.windowTextureView.width
+        }
+        val contentH = if (mode.isFixedViewport) {
+            binding.windowTextureView.height.coerceAtLeast(64)
+        } else {
+            binding.windowContentHost.height.takeIf { it >= 64 } ?: binding.windowTextureView.height
+        }
+        if (contentW < 64 || contentH < 64) return
 
-        st.setDefaultBufferSize(w, h)
+        val (bufW, bufH) = mode.resolveDisplaySize(contentW, contentH)
+        st.setDefaultBufferSize(bufW, bufH)
         val surface = activeSurface?.takeIf { it.isValid } ?: Surface(st).also { activeSurface = it }
-        listener?.onWindowSurfaceCommitted(windowId, surface, w, h)
+        listener?.onWindowSurfaceCommitted(windowId, surface, contentW, contentH)
     }
 
     private fun setupTitlebarInteractions() {
+        binding.btnWinScaleMode.setOnClickListener { listener?.onWindowScaleModeCycleRequested(windowId) }
         binding.btnWinBack.setOnClickListener { listener?.onWindowBackRequested(windowId) }
         binding.btnWinFreeform.setOnClickListener { listener?.onWindowFreeformRequested(windowId) }
         binding.btnWinMinimize.setOnClickListener { listener?.onWindowMinimizeRequested(windowId) }
@@ -525,7 +549,21 @@ class FloatingWindowView @JvmOverloads constructor(
         )
         binding.ivResizeGrip.visibility = if (state.isMaximized) View.GONE else View.VISIBLE
 
+        // Apply exact intact-aspect viewport ratio (0f = DeX Reflow)
+        binding.windowViewportFrame.aspectRatio = state.scaleMode.aspectRatio
+        binding.btnWinScaleMode.text = state.scaleMode.shortLabel
+        binding.btnWinScaleMode.setBackgroundResource(
+            if (state.scaleMode.isFixedViewport) R.drawable.bg_pill_ui else R.drawable.bg_pill_neutral
+        )
+        binding.btnWinScaleMode.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (state.scaleMode.isFixedViewport) R.color.text_primary else R.color.text_secondary
+            )
+        )
+
         val snap = state.tileSnapshot
+        binding.tvWindowMeta.visibility = if (state.bounds.width >= (350 * density)) View.VISIBLE else View.GONE
         binding.tvWindowMeta.text = when {
             snap.backend == DisplayBackend.FREEFORM_FALLBACK -> "FREEFORM"
             snap.hasDisplay -> "D#${snap.displayId} ${state.bounds.width}×${state.bounds.height}"

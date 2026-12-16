@@ -46,86 +46,114 @@
                 android:id="@+id/tvWindowMeta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="5dp"
                 android:fontFamily="monospace"
                 android:textColor="@color/text_secondary"
                 android:textSize="10sp" />
 
+            <!-- 1-tap Intact Viewport Aspect Toggle: 16:9 -> 20:9 -> 9:16 -> Tự do -->
+            <TextView
+                android:id="@+id/btnWinScaleMode"
+                android:layout_width="wrap_content"
+                android:layout_height="20dp"
+                android:layout_marginEnd="3dp"
+                android:background="@drawable/bg_pill_ui"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="16:9"
+                android:textColor="@color/text_primary"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
             <ImageButton
                 android:id="@+id/btnWinBack"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Quay lại"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_back"
                 app:tint="@color/text_secondary" />
 
             <ImageButton
                 android:id="@+id/btnWinFreeform"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Mở Freeform dự phòng"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_freeform"
                 app:tint="@color/text_secondary" />
 
             <ImageButton
                 android:id="@+id/btnWinMinimize"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Thu nhỏ xuống thanh tác vụ"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_minimize"
                 app:tint="@color/text_primary" />
 
             <ImageButton
                 android:id="@+id/btnWinMaximize"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Phóng to / Khôi phục cửa sổ"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_maximize"
                 app:tint="@color/text_primary" />
 
             <ImageButton
                 android:id="@+id/btnWinClose"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Đóng cửa sổ"
-                android:padding="6dp"
+                android:padding="5dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_close"
                 app:tint="@color/status_danger" />
         </LinearLayout>
 
-        <!-- Live TextureView Content Area (supports true overlapping Z-order windows!) -->
+        <!-- Live TextureView Content Area (supports true overlapping Z-order + intact Fit scaling!) -->
         <FrameLayout
             android:id="@+id/windowContentHost"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@color/bg_tile_empty">
+            android:background="#080B10">
 
-            <TextureView
-                android:id="@+id/windowTextureView"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-            <!-- Keymap HUD / Drag-and-drop Editor -->
-            <com.simpc.app.ui.KeymapOverlayView
-                android:id="@+id/windowKeymapOverlay"
+            <!--
+                Exact-aspect centered viewport wrapping BOTH TextureView and KeymapOverlayView.
+                Guarantees 100% intact game framing (0% horizontal/vertical crop) and exact 1:1
+                touch + keymap alignment at EVERY dragged window size!
+            -->
+            <com.simpc.app.ui.ViewportFitLayout
+                android:id="@+id/windowViewportFrame"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:visibility="gone" />
+                android:layout_gravity="center">
+
+                <TextureView
+                    android:id="@+id/windowTextureView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <!-- Keymap HUD / Drag-and-drop Editor (locked 1:1 to exact game viewport) -->
+                <com.simpc.app.ui.KeymapOverlayView
+                    android:id="@+id/windowKeymapOverlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+            </com.simpc.app.ui.ViewportFitLayout>
 
             <!-- Floating Editor Controls Bar (top-center) -->
             <LinearLayout

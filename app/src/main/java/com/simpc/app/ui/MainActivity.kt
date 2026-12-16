@@ -377,7 +377,10 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             desktopHeight = deskH,
             minWidth = minW,
             minHeight = minH,
-            cascadeStepPx = step
+            cascadeStepPx = step,
+            initialScaleMode = desktopPrefs.getScaleModeForPackage(app.packageName),
+            chromeWidthPx = (8f * density).toInt(),
+            chromeHeightPx = (40f * density).toInt()
         )
         if (id == null) {
             showTransientBanner("Đã đạt tối đa ${DesktopWindowManager.MAX_WINDOWS} cửa sổ mở cùng lúc. Hãy đóng bớt 1 tab.")
@@ -1095,6 +1098,17 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
 
     override fun onWindowFreeformRequested(windowId: Int) {
         windowManager.launchWindowFreeform(windowId, shizukuBridge.service)
+    }
+
+    override fun onWindowScaleModeCycleRequested(windowId: Int) {
+        val changed = windowManager.cycleWindowScaleMode(windowId) ?: return
+        val (pkg, nextMode) = changed
+        desktopPrefs.setScaleModeForPackage(pkg, nextMode)
+        renderDesktop(windowManager.uiState.value)
+        showTransientBanner("Khung hình cửa sổ: ${nextMode.description}")
+        binding.floatingWindowsLayer.post {
+            windowViews[windowId]?.commitCurrentTextureToVirtualDisplay()
+        }
     }
 
     override fun onOpenShizukuGuideRequested() {

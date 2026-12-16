@@ -145,6 +145,8 @@ object WindowBoundsEngine {
 
     /**
      * Generates a clean default cascaded window rectangle for a newly opened app.
+     * When [preferredContentAspect] > 0 (e.g. 16:9 / 20:9 / 9:16), matches the inner content
+     * area exactly to that aspect ratio so newly opened windows have zero black bars!
      */
     fun defaultCascadedRect(
         openIndex: Int,
@@ -152,10 +154,29 @@ object WindowBoundsEngine {
         desktopHeight: Int,
         minWidth: Int,
         minHeight: Int,
-        cascadeStepPx: Int
+        cascadeStepPx: Int,
+        preferredContentAspect: Float = 0f,
+        chromeHeightPx: Int = 0,
+        chromeWidthPx: Int = 0
     ): WindowRect {
-        val w = (desktopWidth * 0.62f).toInt().coerceIn(minWidth, desktopWidth.coerceAtLeast(minWidth))
-        val h = (desktopHeight * 0.76f).toInt().coerceIn(minHeight, desktopHeight.coerceAtLeast(minHeight))
+        val maxW = desktopWidth.coerceAtLeast(minWidth)
+        val maxH = desktopHeight.coerceAtLeast(minHeight)
+
+        val (w, h) = if (preferredContentAspect > 0f && preferredContentAspect.isFinite()) {
+            val availContentW = (desktopWidth * 0.68f - chromeWidthPx).toInt().coerceAtLeast(64)
+            val availContentH = (desktopHeight * 0.80f - chromeHeightPx).toInt().coerceAtLeast(64)
+            val fit = ViewportFitCalculator.computeFitSize(availContentW, availContentH, preferredContentAspect)
+            Pair(
+                (fit.width + chromeWidthPx).coerceIn(minWidth, maxW),
+                (fit.height + chromeHeightPx).coerceIn(minHeight, maxH)
+            )
+        } else {
+            Pair(
+                (desktopWidth * 0.62f).toInt().coerceIn(minWidth, maxW),
+                (desktopHeight * 0.76f).toInt().coerceIn(minHeight, maxH)
+            )
+        }
+
         val baseX = ((desktopWidth - w) / 2).coerceAtLeast(0)
         val baseY = ((desktopHeight - h) / 2).coerceAtLeast(0)
 

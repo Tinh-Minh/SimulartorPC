@@ -18,6 +18,7 @@ data class DesktopWindowState(
     val isMaximized: Boolean = false,
     val isMinimized: Boolean = false,
     val zIndex: Int = 0,
+    val scaleMode: WindowScaleMode = WindowScaleMode.FIT_16_9,
     val tileSnapshot: TileSnapshot
 )
 
@@ -62,7 +63,10 @@ class DesktopWindowManager(private val context: Context) {
         desktopHeight: Int,
         minWidth: Int,
         minHeight: Int,
-        cascadeStepPx: Int
+        cascadeStepPx: Int,
+        initialScaleMode: WindowScaleMode = WindowScaleMode.FIT_16_9,
+        chromeWidthPx: Int = 0,
+        chromeHeightPx: Int = 0
     ): Int? {
         val existing = _uiState.value.windows.firstOrNull { it.app.packageName == app.packageName }
         if (existing != null) {
@@ -82,7 +86,10 @@ class DesktopWindowManager(private val context: Context) {
             desktopHeight = desktopHeight.coerceAtLeast(minHeight),
             minWidth = minWidth,
             minHeight = minHeight,
-            cascadeStepPx = cascadeStepPx
+            cascadeStepPx = cascadeStepPx,
+            preferredContentAspect = initialScaleMode.aspectRatio,
+            chromeWidthPx = chromeWidthPx,
+            chromeHeightPx = chromeHeightPx
         )
 
         val session = TileSession(tileIndex = id, context = context.applicationContext).apply {
@@ -104,6 +111,7 @@ class DesktopWindowManager(private val context: Context) {
             bounds = rect,
             restoreBounds = rect,
             zIndex = z,
+            scaleMode = initialScaleMode,
             tileSnapshot = initialSnapshot
         )
 
@@ -112,6 +120,23 @@ class DesktopWindowManager(private val context: Context) {
             focusedWindowId = id
         )
         return id
+    }
+
+    /**
+     * Cycles a window's scaling mode: 16:9 (Fit) -> 20:9 (Ultrawide Fit) -> 9:16 (Portrait Fit) -> Tự do (Reflow).
+     */
+    fun cycleWindowScaleMode(windowId: Int): Pair<String, WindowScaleMode>? {
+        var result: Pair<String, WindowScaleMode>? = null
+        val updated = _uiState.value.windows.map { w ->
+            if (w.windowId != windowId) return@map w
+            val nextMode = w.scaleMode.next()
+            result = w.app.packageName to nextMode
+            w.copy(scaleMode = nextMode)
+        }
+        if (result != null) {
+            _uiState.value = _uiState.value.copy(windows = updated)
+        }
+        return result
     }
 
     fun bringToFront(windowId: Int) {
@@ -237,9 +262,10 @@ class DesktopWindowManager(private val context: Context) {
     ) {
         val session = sessions[windowId] ?: return
         val win = _uiState.value.windows.firstOrNull { it.windowId == windowId } ?: return
+        val (targetW, targetH) = win.scaleMode.resolveDisplaySize(contentWidth, contentHeight)
 
         val hadDisplayBefore = session.snapshot.hasDisplay
-        val updated = session.onSurfaceAvailableOrChanged(surface, contentWidth, contentHeight, shellService)
+        val updated = session.onSurfaceAvailableOrChanged(surface, targetW, targetH, shellService)
         val finalSnapshot = if (!hadDisplayBefore) {
             session.launchApp(win.app, shellService)
         } else {

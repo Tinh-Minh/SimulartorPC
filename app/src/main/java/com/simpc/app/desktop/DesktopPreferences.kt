@@ -44,11 +44,33 @@ class DesktopPreferences(context: Context) {
             prefs.edit().putBoolean(KEY_AUTO_GAME_MODE, value).apply()
         }
 
+    /**
+     * Global default window scaling mode. Defaults to [WindowScaleMode.FIT_16_9] so EVERY game
+     * and app displays 100% intact horizontally & vertically at every resized window dimension.
+     */
+    var defaultScaleMode: WindowScaleMode
+        get() = WindowScaleMode.entries.firstOrNull { it.name == prefs.getString(KEY_DEFAULT_SCALE_MODE, null) }
+            ?: WindowScaleMode.FIT_16_9
+        set(value) {
+            prefs.edit().putString(KEY_DEFAULT_SCALE_MODE, value.name).apply()
+        }
+
+    fun getScaleModeForPackage(packageName: String): WindowScaleMode {
+        val raw = prefs.getString("$KEY_PKG_SCALE_PREFIX$packageName", null)
+        return WindowScaleMode.entries.firstOrNull { it.name == raw } ?: defaultScaleMode
+    }
+
+    fun setScaleModeForPackage(packageName: String, mode: WindowScaleMode) {
+        prefs.edit().putString("$KEY_PKG_SCALE_PREFIX$packageName", mode.name).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "simpc_dex_prefs"
         private const val KEY_ICON_SIZE = "desktop_icon_size"
         private const val KEY_DPI_SCALE = "dex_dpi_scale"
         private const val KEY_AUTO_GAME_MODE = "auto_game_mode_peripheral"
+        private const val KEY_DEFAULT_SCALE_MODE = "default_window_scale_mode"
+        private const val KEY_PKG_SCALE_PREFIX = "pkg_scale_mode_"
     }
 }
 

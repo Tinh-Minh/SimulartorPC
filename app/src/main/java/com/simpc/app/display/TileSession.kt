@@ -48,6 +48,8 @@ class TileSession(
 
     private var appOwnedVirtualDisplay: VirtualDisplay? = null
     private var currentSurface: Surface? = null
+    private var lastAttachedSurface: Surface? = null
+    private var lastAttachedService: ISimPcShellService? = null
 
     @Volatile
     var dpiScale: DexDpiScale = DexDpiScale.COMPACT
@@ -109,11 +111,19 @@ class TileSession(
                         return snapshot
                     }
 
+                    if (!majorResize && surface === lastAttachedSurface && shellService === lastAttachedService) {
+                        // Fixed-aspect viewport resized visually in TextureView while VirtualDisplay
+                        // dimensions & DPI stayed identical -> 0 IPC overhead, 0 game reload/flicker!
+                        return snapshot
+                    }
+
                     val attached = runCatching {
                         shellService?.setVirtualDisplaySurface(snapshot.displayId, surface) ?: false
                     }.getOrDefault(false)
 
                     if (attached) {
+                        lastAttachedSurface = surface
+                        lastAttachedService = shellService
                         val live = runCatching { shellService?.getDisplayMetrics(snapshot.displayId) }.getOrNull()
                         val actualW = if (live != null && live.size >= 2 && live[0] > 0) live[0] else width
                         val actualH = if (live != null && live.size >= 2 && live[1] > 0) live[1] else height
@@ -154,6 +164,7 @@ class TileSession(
     @Synchronized
     fun onSurfaceDestroyed(shellService: ISimPcShellService?) {
         currentSurface = null
+        lastAttachedSurface = null
         // Detach surface without killing display so transient visibility/layout changes keep app alive
         if (snapshot.displayId > 0) {
             when (snapshot.backend) {
@@ -290,6 +301,8 @@ class TileSession(
             runCatching { vd.release() }
         }
         appOwnedVirtualDisplay = null
+        lastAttachedSurface = null
+        lastAttachedService = null
         snapshot = snapshot.copy(displayId = -1, backend = DisplayBackend.NONE)
     }
 
@@ -315,6 +328,8 @@ class TileSession(
             }.getOrDefault(-1)
 
             if (shellDisplayId > 0) {
+                lastAttachedSurface = surface
+                lastAttachedService = shellService
                 snapshot = snapshot.copy(
                     displayId = shellDisplayId,
                     width = width,
