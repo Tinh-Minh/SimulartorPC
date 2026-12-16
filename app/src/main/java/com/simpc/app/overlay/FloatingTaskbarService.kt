@@ -70,7 +70,6 @@ class FloatingTaskbarService : Service() {
         shortcutStore = DesktopShortcutStore(applicationContext)
         windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
         startForegroundNotification()
-        ensureOverlayAttached()
         handler.post(clockTicker)
     }
 
@@ -94,6 +93,13 @@ class FloatingTaskbarService : Service() {
             detachOverlay()
             stopSelf()
             return START_NOT_STICKY
+        }
+
+        // Only attach the overlay window when actually needed OUTSIDE SimPC (zero invisible overlay
+        // ever lingering over SimPC or blocking touches on Android 15 / OriginOS 5!)
+        if (!state.shouldShowOverlay(prefs.floatingTaskbarEnabled)) {
+            detachOverlay()
+            return START_STICKY
         }
 
         ensureOverlayAttached()
@@ -159,15 +165,21 @@ class FloatingTaskbarService : Service() {
         val themedCtx = ContextThemeWrapper(this, R.style.Theme_SimPC)
         val view = LayoutInflater.from(themedCtx).inflate(R.layout.overlay_floating_taskbar, null)
 
+        val density = resources.displayMetrics.density
+        val barHeightPx = (38 * density).toInt()
+
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            barHeightPx,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.START
+            // Keep alpha strictly <= 0.78f so Android 12-15 Untrusted Touch Protection NEVER blocks
+            // touches on games or apps underneath the overlay!
+            alpha = 0.78f
         }
 
         view.findViewById<View>(R.id.btnFloatStart).setOnClickListener {
@@ -208,23 +220,26 @@ class FloatingTaskbarService : Service() {
         val visible = state.shouldShowOverlay(prefs.floatingTaskbarEnabled)
 
         if (!visible) {
-            view.visibility = View.GONE
+            detachOverlay()
             return
         }
         view.visibility = View.VISIBLE
 
         val expandedBar = view.findViewById<View>(R.id.floatingExpandedBar)
         val expandPill = view.findViewById<View>(R.id.btnFloatExpand)
+        val density = resources.displayMetrics.density
 
         if (state.isCollapsed) {
             expandedBar.visibility = View.GONE
             expandPill.visibility = View.VISIBLE
             lp.width = WindowManager.LayoutParams.WRAP_CONTENT
+            lp.height = (30 * density).toInt()
             lp.gravity = Gravity.BOTTOM or Gravity.END
         } else {
             expandedBar.visibility = View.VISIBLE
             expandPill.visibility = View.GONE
             lp.width = WindowManager.LayoutParams.MATCH_PARENT
+            lp.height = (38 * density).toInt()
             lp.gravity = Gravity.BOTTOM or Gravity.START
             rebuildQuickAppsRow(view.findViewById(R.id.floatAppsContainer))
             updateClockAndBattery()

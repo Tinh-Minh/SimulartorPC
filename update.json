@@ -1,13 +1,12 @@
 {
-  "versionCode": 8,
-  "versionName": "2.5.0",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v2.5.0-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v2.5.0-release.apk",
-  "sha256": "0955CC9E977F75419F662E44E8F5C92F7B37A4BCE1F7656CBDCCAA785A7A06E0",
-  "sizeBytes": 12211208,
+  "versionCode": 9,
+  "versionName": "2.5.1",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v2.5.1-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v2.5.1-release.apk",
+  "sha256": "61743951A2297E904DB8275146F94C4EE3144F2989F237C744CF2C83AEAFEEFC",
+  "sizeBytes": 12210828,
   "changelog": [
-    "Mở SimPC tự xoay ngang kiểu Laptop mặc định với hình nền PC tối, cột icon dọc bên trái và đồng hồ + ngày tháng lớn góc phải",
-    "Chế độ lai tự động 4G•PC (Sentio Desktop): dùng được bình thường trên 4G không cần Shizuku, khi bật Shizuku tự nâng lên chế độ Pro đa cửa sổ",
-    "Thanh Taskbar PC nổi mặc định toàn hệ thống (giống Sentio/Laptop): tự hiện ở đáy màn hình khi mở app khác để chuyển nhanh app, mở EXE hoặc ẩn gọn 1 chạm"
+    "Sửa lỗi đá văng / đơ khi mở ứng dụng ở chế độ 4G không Shizuku trên OriginOS 5 (gỡ cờ ẩn setLaunchWindowingMode)",
+    "Sửa lỗi chặn cảm ứng trên Android 15 của Thanh Taskbar nổi (thêm FLAG_NOT_TOUCH_MODAL, cố định chiều cao 38dp, giảm alpha <= 0.78 và gỡ lớp phủ hoàn toàn khi ở trong SimPC)"
   ]
 }

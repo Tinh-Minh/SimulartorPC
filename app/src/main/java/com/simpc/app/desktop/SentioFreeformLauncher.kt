@@ -1,10 +1,7 @@
 package com.simpc.app.desktop
 
-import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
-import android.graphics.Rect
-import android.os.Build
 import com.simpc.app.apps.InstalledAppInfo
 
 enum class SentioLaunchOutcome {
@@ -22,8 +19,6 @@ enum class SentioLaunchOutcome {
  * Shizuku is offline, while SimPC's Floating PC Taskbar stays pinned at the bottom for switching!
  */
 object SentioFreeformLauncher {
-
-    private var cascadeCounter = 0
 
     fun computeSentioBounds(
         index: Int,
@@ -53,44 +48,16 @@ object SentioFreeformLauncher {
                 addCategory(Intent.CATEGORY_LAUNCHER)
                 setClassName(app.packageName, app.activityName)
             }
-        // Use NEW_TASK (without LAUNCH_ADJACENT so Android never squeezes SimPC into half-screen split!).
-        // If OEM ROM permits Freeform bounds -> opens as floating window; otherwise -> fullscreen with
-        // SimPC's system-wide Floating PC Taskbar automatically pinned along the bottom edge!
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // On Android 15 / OriginOS 5 without Shizuku, forcing unprivileged hidden
+        // `setLaunchWindowingMode(5)` / `setLaunchBounds` causes VivoWindowManager to reject
+        // or freeze the launched activity. Launch cleanly with standard NEW_TASK so every app
+        // opens immediately and stays 100% responsive with SimPC's Floating PC Taskbar below!
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
 
-        val bounds = computeSentioBounds(cascadeCounter++, screenWidth, screenHeight)
-        val rect = Rect(bounds.x, bounds.y, bounds.right, bounds.bottom)
-
-        // Attempt Sentio-style Freeform launch bounds first (works whenever ROM permits freeform)
-        val freeformOk = runCatching {
-            val options = ActivityOptions.makeBasic()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                options.setLaunchBounds(rect)
-            }
-            // Best-effort hidden setLaunchWindowingMode(5 = WINDOWING_MODE_FREEFORM)
-            runCatching {
-                val method = ActivityOptions::class.java.getMethod(
-                    "setLaunchWindowingMode",
-                    Int::class.javaPrimitiveType
-                )
-                method.invoke(options, WINDOWING_MODE_FREEFORM)
-            }
-            context.startActivity(intent, options.toBundle())
-            true
-        }.getOrDefault(false)
-
-        if (freeformOk) return SentioLaunchOutcome.LAUNCHED_FREEFORM_HINT
-
-        // Clean standard launch fallback (never crashes or blocks user on 4G)
         return runCatching {
-            val plainIntent = context.packageManager.getLaunchIntentForPackage(app.packageName)
-                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                ?: intent
-            context.startActivity(plainIntent)
+            context.startActivity(intent)
             SentioLaunchOutcome.LAUNCHED_STANDARD
         }.getOrDefault(SentioLaunchOutcome.FAILED)
     }
-
-    private const val WINDOWING_MODE_FREEFORM = 5
 }
 
