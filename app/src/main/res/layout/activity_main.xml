@@ -6,46 +6,84 @@
     android:layout_height="match_parent"
     android:background="@color/bg_canvas">
 
-    <!-- Full Samsung DeX-style PC Desktop Surface -->
+    <!-- Full Laptop / Samsung DeX PC Desktop Surface -->
     <FrameLayout
         android:id="@+id/desktopCanvasHost"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@color/bg_canvas"
+        android:background="@drawable/bg_laptop_wallpaper"
         app:layout_constraintBottom_toTopOf="@id/taskbarDivider"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Layer 1: Compact Samsung DeX Desktop Shortcuts -->
-        <LinearLayout
+        <!-- Layer 1: Authentic PC Desktop (Left-aligned Vertical Icon Columns + Clean Laptop Clock Widget) -->
+        <FrameLayout
             android:id="@+id/desktopWallpaperLayer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="12dp">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvDesktopShortcuts"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
                 android:clipToPadding="false" />
 
+            <!-- Sleek Bottom-Right Laptop Desktop Clock & Active Mode Readout -->
+            <LinearLayout
+                android:id="@+id/desktopClockWidget"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="14dp"
+                android:layout_marginBottom="10dp"
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvDesktopBigClock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="00:00"
+                    android:textColor="#D9E6EDF3"
+                    android:textSize="38sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDesktopBigDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="-2dp"
+                    android:text="Th 4, 16/12"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvDesktopModeSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_pill_neutral"
+                    android:fontFamily="monospace"
+                    android:paddingStart="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="3dp"
+                    android:text="SimPC Laptop • Chế độ 4G/Sentio"
+                    android:textColor="@color/accent_ui"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <!-- Kept GONE to avoid overlapping bottom-right clock on compact screens -->
             <TextView
                 android:id="@+id/tvDesktopHint"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:background="@drawable/bg_pill_neutral"
-                android:paddingStart="12dp"
-                android:paddingTop="5dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="5dp"
-                android:text="Samsung DeX Mode • Nhấn ⊞ để mở ứng dụng • Kéo 8 mép cửa sổ thu phóng tự do • Nhấn F1 để vào Chế độ Game PC"
-                android:textColor="@color/text_secondary"
-                android:textSize="10.5sp" />
-        </LinearLayout>
+                android:visibility="gone" />
+        </FrameLayout>
 
         <!-- Layer 2: Overlapping Freeform Floating Windows (TextureView + 8-edge resize) -->
         <FrameLayout
@@ -207,6 +245,51 @@
                 android:layout_height="0dp"
                 android:layout_marginTop="4dp"
                 android:layout_weight="1" />
+
+            <!-- Windows / Laptop Start Menu Bottom Quick Bar -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="6dp"
+                android:background="@color/border_subtle" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnToggleFloatingTaskbar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_pill_game"
+                    android:gravity="center"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="Taskbar nổi: Bật"
+                    android:textColor="@color/accent_game"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/btnOpenAndroidSettings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_pill_neutral"
+                    android:gravity="center"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="Cài đặt máy"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Transient floating mode / action banner -->
@@ -460,11 +543,11 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- DeX System Tray: Live Clock & Battery % -->
+        <!-- Laptop System Tray: Live Clock + Compact Network & Battery % -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="5dp"
             android:gravity="end"
             android:orientation="vertical">
 
@@ -478,14 +561,31 @@
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvTrayBattery"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:text="--%"
-                android:textColor="@color/text_secondary"
-                android:textSize="9sp" />
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvTrayNetwork"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="4G"
+                    android:textColor="@color/accent_ui"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvTrayBattery"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:fontFamily="monospace"
+                    android:text="--%"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="8.5sp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

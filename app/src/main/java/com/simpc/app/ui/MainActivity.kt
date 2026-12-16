@@ -1,12 +1,17 @@
 package com.simpc.app.ui
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.InputDevice
@@ -17,6 +22,7 @@ import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -39,7 +45,10 @@ import com.simpc.app.desktop.DesktopShortcutStore
 import com.simpc.app.desktop.DesktopUiState
 import com.simpc.app.desktop.DesktopWindowManager
 import com.simpc.app.desktop.DexDpiScale
+import com.simpc.app.desktop.SentioFreeformLauncher
+import com.simpc.app.desktop.SentioLaunchOutcome
 import com.simpc.app.desktop.WindowRect
+import com.simpc.app.overlay.FloatingTaskbarService
 import com.simpc.app.input.AndroidTouchDispatcher
 import com.simpc.app.input.ControlMode
 import com.simpc.app.input.ExternalPeripheralDetector
@@ -104,7 +113,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     private var editingWindowId: Int? = null
     private var draftEditingProfile: KeymapProfile? = null
     private var showHudInMode2: Boolean = true
-    private var landscapeLocked: Boolean = false
+    private var landscapeLocked: Boolean = true
 
     private var allInstalledApps: List<InstalledAppInfo> = emptyList()
     private var startMenuGamesOnly: Boolean = false
@@ -124,6 +133,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     private var trayClockJob: Job? = null
 
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+    private val dateFormat = SimpleDateFormat("EEE, dd/MM", Locale("vi", "VN"))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -133,6 +143,8 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         enableImmersiveFullscreen()
 
         desktopPrefs = DesktopPreferences(applicationContext)
+        landscapeLocked = desktopPrefs.laptopLandscapeDefault
+        applyLandscapeOrientationState()
         val debugManifestUrl = if (BuildConfig.DEBUG) {
             intent?.getStringExtra("debug_update_manifest_url")?.takeIf { it.isNotBlank() }
         } else {
@@ -177,14 +189,27 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         lifecycleScope.launch {
             delay(1400L)
             checkForAppUpdates(manualTrigger = false)
+            delay(1000L)
+            maybePromptFloatingTaskbarPermissionOnce()
         }
+        handleIncomingIntentExtras(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntentExtras(intent)
     }
 
     override fun onResume() {
         super.onResume()
         enableImmersiveFullscreen()
+        applyLandscapeOrientationState()
         shizukuBridge.refreshStatus()
         updateSystemTray()
+        syncFloatingTaskbarToggleUi()
+        FloatingTaskbarService.startOrSync(this)
+        FloatingTaskbarService.notifySimPcForeground(this, inForeground = true)
         if (inputRouter.mode == ControlMode.MODE_2_GAME) {
             requestGamePointerCapture()
         }
@@ -201,8 +226,14 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         loadInstalledApps()
     }
 
+    override fun onPause() {
+        super.onPause()
+        FloatingTaskbarService.notifySimPcForeground(this, inForeground = false)
+    }
+
     override fun onStop() {
         super.onStop()
+        FloatingTaskbarService.notifySimPcForeground(this, inForeground = false)
         // Only drop Mode 2 when SimPC genuinely leaves the screen (NEVER on transient focus flicker!)
         if (inputRouter.mode == ControlMode.MODE_2_GAME) {
             switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
@@ -274,10 +305,12 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     }
 
     private fun applyDesktopGridLayout() {
-        val screenDp = resources.configuration.screenWidthDp.coerceAtLeast(360)
-        val cellDp = desktopPrefs.iconSize.cellWidthDp + 8
-        val span = (screenDp / cellDp).coerceIn(4, 12)
-        binding.rvDesktopShortcuts.layoutManager = GridLayoutManager(this, span)
+        // Authentic Windows / Laptop Desktop: vertical columns starting from top-left!
+        val screenHeightDp = resources.configuration.screenHeightDp.coerceAtLeast(320)
+        val rowHeightDp = desktopPrefs.iconSize.cellWidthDp + 16
+        val rowsPerColumn = ((screenHeightDp - 78) / rowHeightDp).coerceIn(3, 6)
+        binding.rvDesktopShortcuts.layoutManager =
+            GridLayoutManager(this, rowsPerColumn, RecyclerView.HORIZONTAL, false)
         desktopShortcutAdapter.notifyDataSetChanged()
     }
 
@@ -353,6 +386,32 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         binding.cbAutoGameMode.isChecked = desktopPrefs.autoGameModeOnPeripheral
         binding.cbAutoGameMode.setOnCheckedChangeListener { _, isChecked ->
             desktopPrefs.autoGameModeOnPeripheral = isChecked
+        }
+
+        syncFloatingTaskbarToggleUi()
+        binding.btnToggleFloatingTaskbar.setOnClickListener {
+            if (!desktopPrefs.floatingTaskbarEnabled) {
+                desktopPrefs.floatingTaskbarEnabled = true
+                if (!Settings.canDrawOverlays(this)) {
+                    openOverlayPermissionSettings()
+                } else {
+                    FloatingTaskbarService.startOrSync(this)
+                    FloatingTaskbarService.notifySimPcForeground(this, inForeground = true)
+                    showTransientBanner("Đã bật Thanh Taskbar PC nổi (tự hiện khi mở app bên ngoài)")
+                }
+            } else if (!Settings.canDrawOverlays(this)) {
+                openOverlayPermissionSettings()
+            } else {
+                desktopPrefs.floatingTaskbarEnabled = false
+                FloatingTaskbarService.stop(this)
+                showTransientBanner("Đã tắt Thanh Taskbar nổi bên ngoài")
+            }
+            syncFloatingTaskbarToggleUi()
+        }
+
+        binding.btnOpenAndroidSettings.setOnClickListener {
+            hideStartMenu()
+            runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         }
 
         binding.etStartSearch.addTextChangedListener(object : TextWatcher {
@@ -454,14 +513,24 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     }
 
     private fun openAppInFloatingWindow(app: InstalledAppInfo) {
+        val (deskW, deskH) = getDesktopSize()
+
+        // Hybrid Mode:
+        // - Shizuku connected -> Pro Mode (embedded overlapping VirtualDisplay + 8-edge resize + M2 Game)
+        // - Shizuku offline (e.g., 4G after reboot) -> Sentio Desktop Mode (ZERO Shizuku required!)
         if (!shizukuBridge.state.value.isReady) {
             shizukuBridge.refreshStatus()
-            showTransientBanner("Shizuku chưa kết nối — chạm nút Shizuku góc dưới phải để cấp quyền.")
-            ShizukuGuideDialog.show(this, shizukuBridge)
+            val outcome = SentioFreeformLauncher.launchApp(this, app, deskW, deskH)
+            if (outcome != SentioLaunchOutcome.FAILED) {
+                FloatingTaskbarService.recordExternalAppLaunched(this, app.packageName)
+                FloatingTaskbarService.startOrSync(this)
+                FloatingTaskbarService.notifySimPcForeground(this, inForeground = false)
+            } else {
+                showTransientBanner("Không thể mở ${app.label}")
+            }
             return
         }
 
-        val (deskW, deskH) = getDesktopSize()
         val density = resources.displayMetrics.density
         val minW = (240f * density).toInt()
         val minH = (170f * density).toInt()
@@ -524,19 +593,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         }
 
         binding.btnPcExeLauncher.setOnClickListener {
-            hideStartMenu()
-            if (inputRouter.mode == ControlMode.MODE_2_GAME) {
-                switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
-            }
-            PcExeDialog.show(
-                activity = this,
-                installedAppsProvider = { allInstalledApps },
-                updateManager = updateManager,
-                shellServiceProvider = { shizukuBridge.service },
-                onLaunchInSimPcWindow = { app -> openAppInFloatingWindow(app) },
-                onAppsReloadRequested = { loadInstalledApps() },
-                onPendingSystemInstall = { apkFile -> pendingSystemInstallApk = apkFile }
-            )
+            openPcExeDialog()
         }
 
         binding.btnMode1Ui.setOnClickListener {
@@ -563,15 +620,9 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
 
         binding.btnRotateLock.setOnClickListener {
             landscapeLocked = !landscapeLocked
-            requestedOrientation = if (landscapeLocked) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
-            binding.btnRotateLock.setColorFilter(
-                ContextCompat.getColor(this, if (landscapeLocked) R.color.accent_game else R.color.text_secondary)
-            )
-            showTransientBanner(if (landscapeLocked) "Đã khóa màn hình ngang" else "Đã bật tự động xoay")
+            desktopPrefs.laptopLandscapeDefault = landscapeLocked
+            applyLandscapeOrientationState()
+            showTransientBanner(if (landscapeLocked) "Đã khóa màn hình ngang kiểu Laptop" else "Đã bật tự động xoay")
         }
 
         binding.btnShizukuStatus.setOnClickListener {
@@ -901,12 +952,116 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     }
 
     private fun updateSystemTray() {
-        binding.tvTrayClock.text = timeFormat.format(Date())
+        val now = Date()
+        val timeText = timeFormat.format(now)
+        val dateText = dateFormat.format(now)
+        binding.tvTrayClock.text = timeText
+        binding.tvDesktopBigClock.text = timeText
+        binding.tvDesktopBigDate.text = dateText
+
         val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
         val pct = if (level >= 0 && scale > 0) (level * 100) / scale else -1
         binding.tvTrayBattery.text = if (pct >= 0) "$pct%" else "--%"
+
+        binding.tvTrayNetwork.text = resolveNetworkBadge()
+    }
+
+    private fun resolveNetworkBadge(): String {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return "--"
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "Off"
+        return when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "4G/5G"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "LAN"
+            else -> "Net"
+        }
+    }
+
+    private fun applyLandscapeOrientationState() {
+        requestedOrientation = if (landscapeLocked) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+        binding.btnRotateLock.setColorFilter(
+            ContextCompat.getColor(this, if (landscapeLocked) R.color.accent_game else R.color.text_secondary)
+        )
+    }
+
+    private fun openPcExeDialog() {
+        hideStartMenu()
+        if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+            switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
+        }
+        PcExeDialog.show(
+            activity = this,
+            installedAppsProvider = { allInstalledApps },
+            updateManager = updateManager,
+            shellServiceProvider = { shizukuBridge.service },
+            onLaunchInSimPcWindow = { app -> openAppInFloatingWindow(app) },
+            onAppsReloadRequested = { loadInstalledApps() },
+            onPendingSystemInstall = { apkFile -> pendingSystemInstallApk = apkFile }
+        )
+    }
+
+    private fun handleIncomingIntentExtras(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_EXE_DIALOG, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_EXE_DIALOG)
+            binding.root.post { openPcExeDialog() }
+        }
+    }
+
+    private fun syncFloatingTaskbarToggleUi() {
+        val active = desktopPrefs.floatingTaskbarEnabled && Settings.canDrawOverlays(this)
+        val pendingPerm = desktopPrefs.floatingTaskbarEnabled && !Settings.canDrawOverlays(this)
+        when {
+            active -> {
+                binding.btnToggleFloatingTaskbar.text = "Taskbar nổi: Bật"
+                binding.btnToggleFloatingTaskbar.setBackgroundResource(R.drawable.bg_pill_game)
+                binding.btnToggleFloatingTaskbar.setTextColor(ContextCompat.getColor(this, R.color.accent_game))
+            }
+            pendingPerm -> {
+                binding.btnToggleFloatingTaskbar.text = "Taskbar nổi: Cấp quyền"
+                binding.btnToggleFloatingTaskbar.setBackgroundResource(R.drawable.bg_pill_warn)
+                binding.btnToggleFloatingTaskbar.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
+            }
+            else -> {
+                binding.btnToggleFloatingTaskbar.text = "Taskbar nổi: Tắt"
+                binding.btnToggleFloatingTaskbar.setBackgroundResource(R.drawable.bg_pill_neutral)
+                binding.btnToggleFloatingTaskbar.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            }
+        }
+    }
+
+    private fun openOverlayPermissionSettings() {
+        Toast.makeText(
+            this,
+            "Hãy bật 'Hiển thị trên ứng dụng khác' cho SimPC để Thanh Taskbar PC luôn hiện như Laptop!",
+            Toast.LENGTH_LONG
+        ).show()
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName")
+        )
+        runCatching { startActivity(intent) }
+    }
+
+    private fun maybePromptFloatingTaskbarPermissionOnce() {
+        if (isFinishing || isDestroyed) return
+        if (!desktopPrefs.floatingTaskbarEnabled || Settings.canDrawOverlays(this)) return
+        if (desktopPrefs.hasPromptedOverlayPermission || availableUpdate != null) return
+
+        desktopPrefs.hasPromptedOverlayPermission = true
+        AlertDialog.Builder(this)
+            .setTitle("Bật Thanh Taskbar PC mặc định")
+            .setMessage(
+                "Cấp quyền 'Hiển thị trên ứng dụng khác' (chỉ 1 lần) để Thanh Taskbar PC tự động hiện ở đáy màn hình khi bạn mở ứng dụng khác trên 4G (không cần Shizuku, giống Sentio Desktop / Laptop)."
+            )
+            .setPositiveButton("Bật ngay") { _, _ -> openOverlayPermissionSettings() }
+            .setNegativeButton("Để sau", null)
+            .show()
     }
 
     private fun observeStateFlows() {
@@ -1020,7 +1175,8 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         }
 
         val hasVisibleWindow = uiState.windows.any { !it.isMinimized }
-        binding.tvDesktopHint.visibility = if (hasVisibleWindow) View.GONE else View.VISIBLE
+        binding.tvDesktopHint.visibility = View.GONE
+        binding.desktopClockWidget.visibility = if (hasVisibleWindow) View.GONE else View.VISIBLE
     }
 
     private fun renderTaskbarTabs(uiState: DesktopUiState) {
@@ -1080,7 +1236,9 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             is ShizukuState.Connected -> {
                 binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_game)
                 binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.accent_game))
-                binding.tvShizukuStatus.text = "OK"
+                binding.tvShizukuStatus.text = "Pro"
+                binding.tvDesktopModeSubtitle.text = "SimPC Laptop • Chế độ Pro (Đa cửa sổ + Game PC)"
+                binding.tvDesktopModeSubtitle.setTextColor(ContextCompat.getColor(this, R.color.accent_game))
             }
             ShizukuState.Connecting -> {
                 binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_ui)
@@ -1091,16 +1249,15 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
                 binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_warn)
                 binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.status_warn))
                 binding.tvShizukuStatus.text = "Cấp quyền"
+                binding.tvDesktopModeSubtitle.text = "SimPC Laptop • Chế độ 4G/Sentio (Chạm nút vàng bật Pro)"
+                binding.tvDesktopModeSubtitle.setTextColor(ContextCompat.getColor(this, R.color.accent_ui))
             }
-            ShizukuState.NotRunning -> {
-                binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_warn)
-                binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.status_warn))
-                binding.tvShizukuStatus.text = "Chưa chạy"
-            }
-            ShizukuState.NotInstalled, is ShizukuState.Error -> {
-                binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_danger)
-                binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.status_danger))
-                binding.tvShizukuStatus.text = "Shizuku!"
+            ShizukuState.NotRunning, ShizukuState.NotInstalled, is ShizukuState.Error -> {
+                binding.btnShizukuStatus.setBackgroundResource(R.drawable.bg_pill_ui)
+                binding.ivShizukuIcon.setColorFilter(ContextCompat.getColor(this, R.color.accent_ui))
+                binding.tvShizukuStatus.text = "4G•PC"
+                binding.tvDesktopModeSubtitle.text = "SimPC Laptop • Chế độ 4G/Sentio (Không cần Shizuku)"
+                binding.tvDesktopModeSubtitle.setTextColor(ContextCompat.getColor(this, R.color.accent_ui))
             }
         }
     }
@@ -1371,5 +1528,9 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         }
         override fun getItemCount(): Int = items.size
         class VH(val binding: ItemAppGridBinding) : RecyclerView.ViewHolder(binding.root)
+    }
+
+    companion object {
+        const val EXTRA_OPEN_EXE_DIALOG = "simpc_open_exe_dialog"
     }
 }

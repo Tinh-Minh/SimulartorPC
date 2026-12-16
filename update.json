@@ -1,13 +1,13 @@
 {
-  "versionCode": 7,
-  "versionName": "2.4.0",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v2.4.0-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v2.4.0-release.apk",
-  "sha256": "CC4AEC9CE16166E09A9C1ED7BAAE20D1D6B9F63262B91DADF44E6C27B808E4B2",
-  "sizeBytes": 12184396,
+  "versionCode": 8,
+  "versionName": "2.5.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v2.5.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v2.5.0-release.apk",
+  "sha256": "0955CC9E977F75419F662E44E8F5C92F7B37A4BCE1F7656CBDCCAA785A7A06E0",
+  "sizeBytes": 12211208,
   "changelog": [
-    "Thêm nút EXE trên thanh Taskbar để chạy phần mềm/game Windows (.exe) ngay từ SimPC",
-    "Tích hợp tải & tự cài 1 chạm Winlator 11.3 chính chủ (hỗ trợ Vortek Vulkan 1.3 cho Adreno 825)",
-    "Tự quét file .exe/.zip trong thư mục Download (ổ D:\\) và hướng dẫn treo nhiều tab Ngọc Rồng Online (DragonBoy.exe + QLTK.exe)"
+    "Mở SimPC tự xoay ngang kiểu Laptop mặc định với hình nền PC tối, cột icon dọc bên trái và đồng hồ + ngày tháng lớn góc phải",
+    "Chế độ lai tự động 4G•PC (Sentio Desktop): dùng được bình thường trên 4G không cần Shizuku, khi bật Shizuku tự nâng lên chế độ Pro đa cửa sổ",
+    "Thanh Taskbar PC nổi mặc định toàn hệ thống (giống Sentio/Laptop): tự hiện ở đáy màn hình khi mở app khác để chuyển nhanh app, mở EXE hoặc ẩn gọn 1 chạm"
   ]
 }

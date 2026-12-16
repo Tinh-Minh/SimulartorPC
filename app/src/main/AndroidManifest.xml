@@ -4,9 +4,15 @@
 
     <!-- Needed to check and download in-app OTA updates from GitHub -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Fallback Android PackageInstaller permission when Shizuku silent install is unavailable -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Sentio Desktop-style system-wide Floating PC Taskbar (works on 4G without Shizuku!) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Needed to list installed games and apps in SimPC App Picker on Android 11+ -->
     <uses-permission
@@ -41,6 +47,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
+            android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="adjustNothing">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -67,6 +74,16 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Persistent Sentio-style Floating PC Taskbar Service (Zero Shizuku required) -->
+        <service
+            android:name=".overlay.FloatingTaskbarService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Persistent laptop taskbar overlay for PC-style app switching" />
+        </service>
 
     </application>
 
