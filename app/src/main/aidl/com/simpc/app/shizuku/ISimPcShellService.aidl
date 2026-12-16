@@ -1,5 +1,6 @@
 package com.simpc.app.shizuku;
 
+import android.os.ParcelFileDescriptor;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -35,5 +36,7 @@ interface ISimPcShellService {
     String runShellCommand(String command) = 13;
 
     int[] getDisplayMetrics(int displayId) = 14;
+
+    String installApkFromFd(in ParcelFileDescriptor apkFd, long sizeBytes, String relaunchComponent) = 15;
 }
 

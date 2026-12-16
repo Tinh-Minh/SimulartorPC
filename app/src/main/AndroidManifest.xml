@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Needed to check and download in-app OTA updates from GitHub -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Fallback Android PackageInstaller permission when Shizuku silent install is unavailable -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- Needed to list installed games and apps in SimPC App Picker on Android 11+ -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -50,6 +56,17 @@
             android:exported="true"
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- Securely shares downloaded OTA update APKs with Android's PackageInstaller -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 

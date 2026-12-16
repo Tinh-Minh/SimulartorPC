@@ -1,0 +1,13 @@
+{
+  "versionCode": 6,
+  "versionName": "2.3.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v2.3.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v2.3.0-release.apk",
+  "sha256": "C49935D2E8332A464CC3CD822490B94B2B73BC9DAF5A7D39E37068115073EA75",
+  "sizeBytes": 12159504,
+  "changelog": [
+    "Tự kiểm tra và hiện thông báo cập nhật ngay khi mở SimPC",
+    "Tải xuống có thanh tiến trình và tự xác thực mã toàn vẹn SHA-256",
+    "Cài đặt 1 chạm qua Shizuku tự động mở lại app (hoặc tự chuyển trình cài Android nếu chưa bật Shizuku)"
+  ]
+}

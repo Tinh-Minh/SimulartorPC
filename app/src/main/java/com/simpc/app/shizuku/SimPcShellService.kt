@@ -6,6 +6,7 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.os.Build
 import android.os.IBinder
+import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.util.Log
 import android.view.InputEvent
@@ -15,6 +16,8 @@ import android.view.Surface
 import androidx.annotation.Keep
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.io.BufferedReader
+import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStreamReader
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
@@ -479,6 +482,81 @@ class SimPcShellService() : ISimPcShellService.Stub() {
         }
     }
 
+    /**
+     * Streams a verified APK from a read-only [ParcelFileDescriptor] into UID 2000 temp storage
+     * and installs it via `cmd package install -r`, automatically relaunching [relaunchComponent]
+     * from a detached UID 2000 subshell right after replacement completes.
+     */
+    override fun installApkFromFd(
+        apkFd: ParcelFileDescriptor?,
+        sizeBytes: Long,
+        relaunchComponent: String?
+    ): String {
+        if (apkFd == null || sizeBytes <= 0L) {
+            return "ERR: File APK không hợp lệ"
+        }
+        val tmpApk = File("/data/local/tmp/simpc_ota.apk")
+        return try {
+            var written = 0L
+            ParcelFileDescriptor.AutoCloseInputStream(apkFd).use { input ->
+                FileOutputStream(tmpApk).use { output ->
+                    val buf = ByteArray(32 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        output.write(buf, 0, n)
+                        written += n
+                    }
+                    output.flush()
+                }
+            }
+            if (written != sizeBytes) {
+                runCatching { tmpApk.delete() }
+                return "ERR: Sao chép APK thiếu dữ liệu ($written/$sizeBytes)"
+            }
+
+            val safeComponent = relaunchComponent
+                ?.takeIf { it.matches(Regex("^[a-zA-Z0-9._/]+$")) }
+                .orEmpty()
+
+            val script = """
+                trap '' PIPE HUP
+                out=${'$'}(cmd package install -r /data/local/tmp/simpc_ota.apk 2>&1)
+                rc=${'$'}?
+                rm -f /data/local/tmp/simpc_ota.apk
+                echo "${'$'}out" 2>/dev/null || true
+                case "${'$'}out" in
+                  *Success*)
+                    if [ -n "${'$'}1" ]; then
+                      sleep 1
+                      am start -f 0x10000000 -n "${'$'}1" </dev/null >/dev/null 2>&1
+                    fi
+                    exit 0
+                    ;;
+                  *)
+                    exit 1
+                    ;;
+                esac
+            """.trimIndent()
+
+            val res = execCommand(
+                arrayOf("setsid", "sh", "-c", script, "simpc_ota", safeComponent),
+                timeoutSeconds = 60L
+            )
+            if (res.exitCode == 0 && res.output.contains("Success", ignoreCase = true)) {
+                "OK"
+            } else {
+                val msg = res.output.ifBlank { "exit=${res.exitCode}" }
+                recordError("installApkFromFd failed: $msg")
+                "ERR: $msg"
+            }
+        } catch (t: Throwable) {
+            runCatching { tmpApk.delete() }
+            recordError("installApkFromFd exception: ${t.message}")
+            "ERR: ${t.message}"
+        }
+    }
+
     private fun resolveLauncherComponent(packageName: String): String? {
         val res = execCommand(arrayOf("cmd", "package", "resolve-activity", "--brief", packageName))
         val lines = res.output.lines().map { it.trim() }.filter { it.contains("/") }
@@ -499,7 +577,7 @@ class SimPcShellService() : ISimPcShellService.Stub() {
 
     private data class CommandResult(val exitCode: Int, val output: String)
 
-    private fun execCommand(cmd: Array<String>): CommandResult {
+    private fun execCommand(cmd: Array<String>, timeoutSeconds: Long = 8L): CommandResult {
         return try {
             val process = ProcessBuilder(*cmd)
                 .redirectErrorStream(true)
@@ -512,7 +590,7 @@ class SimPcShellService() : ISimPcShellService.Stub() {
                     line = reader.readLine()
                 }
             }
-            val finished = process.waitFor(8, TimeUnit.SECONDS)
+            val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             val code = if (finished) process.exitValue() else -1
             if (!finished) process.destroyForcibly()
             CommandResult(code, out.toString().trim())

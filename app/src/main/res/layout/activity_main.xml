@@ -98,11 +98,18 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/btnCheckUpdate"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Giữ icon để ghim Desktop"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="10sp" />
+                    android:layout_height="24dp"
+                    android:background="@drawable/bg_pill_neutral"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="Cập nhật"
+                    android:textColor="@color/accent_ui"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <EditText

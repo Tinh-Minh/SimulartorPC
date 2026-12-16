@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.simpc.app.BuildConfig
 import com.simpc.app.R
 import com.simpc.app.apps.InstalledAppInfo
 import com.simpc.app.apps.InstalledAppRepository
@@ -54,6 +55,10 @@ import com.simpc.app.keymap.KeymapRepository
 import com.simpc.app.keymap.TriggerCodes
 import com.simpc.app.shizuku.ShizukuBridge
 import com.simpc.app.shizuku.ShizukuState
+import com.simpc.app.update.AppUpdateManager
+import com.simpc.app.update.SystemInstallResult
+import com.simpc.app.update.UpdateCheckResult
+import com.simpc.app.update.UpdateManifest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -83,6 +88,10 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     private lateinit var shortcutStore: DesktopShortcutStore
     private lateinit var desktopPrefs: DesktopPreferences
     private lateinit var peripheralDetector: ExternalPeripheralDetector
+    private lateinit var updateManager: AppUpdateManager
+
+    private var availableUpdate: UpdateManifest? = null
+    private var pendingSystemInstallApk: File? = null
 
     private val inputRouter = InputModeRouter(initialMode = ControlMode.MODE_1_UI)
     private lateinit var touchDispatcher: AndroidTouchDispatcher
@@ -124,6 +133,16 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         enableImmersiveFullscreen()
 
         desktopPrefs = DesktopPreferences(applicationContext)
+        val debugManifestUrl = if (BuildConfig.DEBUG) {
+            intent?.getStringExtra("debug_update_manifest_url")?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+        updateManager = if (debugManifestUrl != null) {
+            AppUpdateManager(applicationContext, listOf(debugManifestUrl))
+        } else {
+            AppUpdateManager(applicationContext)
+        }
         shizukuBridge = ShizukuBridge(applicationContext)
         windowManager = DesktopWindowManager(applicationContext).apply {
             dpiScale = desktopPrefs.dpiScale
@@ -153,6 +172,12 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         shizukuBridge.register()
         peripheralDetector.register()
         loadInstalledApps()
+
+        // Silently check for newer SimPC releases on startup and prompt 1-tap in-app update
+        lifecycleScope.launch {
+            delay(1400L)
+            checkForAppUpdates(manualTrigger = false)
+        }
     }
 
     override fun onResume() {
@@ -162,6 +187,15 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         updateSystemTray()
         if (inputRouter.mode == ControlMode.MODE_2_GAME) {
             requestGamePointerCapture()
+        }
+        // If user just returned after granting "Install unknown apps", immediately continue installing!
+        val pendingApk = pendingSystemInstallApk
+        if (pendingApk != null && pendingApk.exists() && packageManager.canRequestPackageInstalls()) {
+            pendingSystemInstallApk = null
+            val res = updateManager.launchSystemInstaller(pendingApk)
+            if (res is SystemInstallResult.Error) {
+                showTransientBanner(res.message)
+            }
         }
     }
 
@@ -281,6 +315,18 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         }
 
         syncDexPrefsButtons()
+        updateCheckButtonVisual()
+
+        binding.btnCheckUpdate.setOnClickListener {
+            hideStartMenu()
+            val cached = availableUpdate
+            if (cached != null) {
+                showUpdateDialog(cached)
+            } else {
+                showTransientBanner("Đang kiểm tra phiên bản mới...")
+                lifecycleScope.launch { checkForAppUpdates(manualTrigger = true) }
+            }
+        }
 
         binding.btnCycleIconSize.setOnClickListener {
             val all = DesktopIconSize.entries
@@ -321,6 +367,54 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     private fun syncDexPrefsButtons() {
         binding.btnCycleIconSize.text = "Icon: ${desktopPrefs.iconSize.label}"
         binding.btnCycleDpiScale.text = "DPI: ${desktopPrefs.dpiScale.label}"
+    }
+
+    private fun updateCheckButtonVisual() {
+        val update = availableUpdate
+        if (update != null) {
+            binding.btnCheckUpdate.text = "Cập nhật v${update.versionName}"
+            binding.btnCheckUpdate.setBackgroundResource(R.drawable.bg_pill_game)
+            binding.btnCheckUpdate.setTextColor(ContextCompat.getColor(this, R.color.accent_game))
+        } else {
+            binding.btnCheckUpdate.text = "v${BuildConfig.VERSION_NAME} • Cập nhật"
+            binding.btnCheckUpdate.setBackgroundResource(R.drawable.bg_pill_neutral)
+            binding.btnCheckUpdate.setTextColor(ContextCompat.getColor(this, R.color.accent_ui))
+        }
+    }
+
+    private suspend fun checkForAppUpdates(manualTrigger: Boolean) {
+        when (val result = updateManager.checkForUpdate(BuildConfig.VERSION_CODE)) {
+            is UpdateCheckResult.Available -> {
+                availableUpdate = result.manifest
+                updateCheckButtonVisual()
+                showUpdateDialog(result.manifest)
+            }
+            is UpdateCheckResult.UpToDate -> {
+                availableUpdate = null
+                updateCheckButtonVisual()
+                if (manualTrigger) {
+                    showTransientBanner("Bạn đang dùng bản mới nhất (SimPC v${BuildConfig.VERSION_NAME})")
+                }
+            }
+            is UpdateCheckResult.Error -> {
+                if (manualTrigger) {
+                    showTransientBanner("Không kiểm tra được cập nhật: ${result.message}")
+                }
+            }
+        }
+    }
+
+    private fun showUpdateDialog(manifest: UpdateManifest) {
+        if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+            switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
+        }
+        AppUpdateDialog.show(
+            activity = this,
+            manifest = manifest,
+            updateManager = updateManager,
+            shellServiceProvider = { shizukuBridge.service },
+            onPendingSystemInstall = { apkFile -> pendingSystemInstallApk = apkFile }
+        )
     }
 
     private fun updateStartMenuTabs() {
