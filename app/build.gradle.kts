@@ -12,8 +12,8 @@ android {
         applicationId = "com.simpc.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 9
-        versionName = "2.5.1"
+        versionCode = 10
+        versionName = "3.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -68,6 +68,7 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.webkit:webkit:1.12.1")
 
     // Coroutines & JSON Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")

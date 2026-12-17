@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Grand Sea: Fruit Quest</title>
+  <link rel="stylesheet" href="../common/simpc-game-kit.css" />
+  <style>
+    .quest-banner {
+      position: absolute;
+      left: 8px;
+      top: 66px;
+      background: rgba(10, 16, 28, 0.84);
+      border-left: 3px solid #f59e0b;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 10.5px;
+      max-width: 220px;
+      z-index: 10;
+    }
+    .skill-btn.fruit-skill { border-color: #38bdf8; }
+    @media (max-width: 640px) {
+      .quest-banner { top: 58px; left: 6px; padding: 3px 6px; font-size: 9px; max-width: 170px; }
+    }
+  </style>
+</head>
+<body>
+<div id="gameRoot">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="hud-card">
+      <div class="hud-row">
+        <strong style="color:#38bdf8;font-size:12px;">GRAND SEA</strong>
+        <span id="tvLv" style="font-family:monospace;font-size:11px;color:#fbbf24;">Lv.1</span>
+        <span id="tvBeli" style="font-family:monospace;font-size:11px;color:#10b981;">$500</span>
+      </div>
+      <div class="hud-row" style="margin-top:3px;">
+        <div class="bar-wrap"><div id="hpFill" class="bar-fill" style="background:#ef4444;width:100%;"></div></div>
+        <div class="bar-wrap"><div id="enFill" class="bar-fill" style="background:#38bdf8;width:100%;"></div></div>
+      </div>
+      <div class="hud-row" style="margin-top:2px;font-size:10px;font-family:monospace;color:#cbd5e1;">
+        <span id="tvFruit">Trái: Chưa ăn</span>
+        <span>•</span>
+        <span id="tvIsland">Đảo Khởi Đầu</span>
+      </div>
+    </div>
+
+    <div class="hud-card hud-row">
+      <button id="btnQuest" class="btn btn-amber">Nhiệm vụ</button>
+      <button id="btnStats" class="btn btn-blue">Chỉ số</button>
+      <button id="btnFruitShop" class="btn btn-green">Trái/Kiếm</button>
+      <button id="btnAuto" class="btn">Auto: Tắt</button>
+    </div>
+  </div>
+
+  <!-- Active Quest Box -->
+  <div id="questBanner" class="quest-banner">Chưa nhận nhiệm vụ • Bấm <b>Nhiệm vụ</b> để cày cấp &amp; Beli!</div>
+
+  <!-- Touch Joystick -->
+  <div id="touchPad" class="touch-pad"><div id="touchKnob" class="touch-knob"></div></div>
+
+  <!-- Blox Fruits Combat Cluster (M1 + Z/X/C/V) -->
+  <div class="skill-cluster" id="skillCluster">
+    <button id="skM1" class="skill-btn" style="border-color:#fbbf24;"><span>Đánh</span><span class="key-tag">Q / Click</span></button>
+    <button id="skZ" class="skill-btn fruit-skill"><span id="lblZ">Chiêu Z</span><span class="key-tag">Z</span></button>
+    <button id="skX" class="skill-btn fruit-skill"><span id="lblX">Chiêu X</span><span class="key-tag">X</span></button>
+    <button id="skC" class="skill-btn fruit-skill"><span id="lblC">Chiêu C</span><span class="key-tag">C</span></button>
+    <button id="skV" class="skill-btn fruit-skill"><span id="lblV">Chiêu V</span><span class="key-tag">V</span></button>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle">Menu</h3>
+        <button id="btnCloseModal" class="btn btn-red">Đóng</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-banner"></div>
+</div>
+<script src="../common/simpc-game-kit.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
+

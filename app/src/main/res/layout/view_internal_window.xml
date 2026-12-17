@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/internalWindowRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_tile_frame_default"
+    android:elevation="8dp"
+    android:padding="4dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Draggable PC Window Titlebar -->
+        <LinearLayout
+            android:id="@+id/internalTitlebar"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:background="@color/bg_surface"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp">
+
+            <View
+                android:id="@+id/viewAccentDot"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:background="@drawable/bg_pill_game" />
+
+            <TextView
+                android:id="@+id/tvInternalTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="SimPC Window"
+                android:textColor="@color/text_primary"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <!-- Quick "+ Acc" button for Game windows (opens an independent slot tab!) -->
+            <TextView
+                android:id="@+id/btnInternalCloneSlot"
+                android:layout_width="wrap_content"
+                android:layout_height="20dp"
+                android:layout_marginEnd="3dp"
+                android:background="@drawable/bg_pill_game"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="+ Acc"
+                android:textColor="@color/accent_game"
+                android:textSize="9.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/btnInternalReload"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center"
+                android:text="↻"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnInternalMinimize"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Thu nhỏ xuống Taskbar"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_minimize"
+                app:tint="@color/text_primary" />
+
+            <ImageButton
+                android:id="@+id/btnInternalMaximize"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Phóng to / Khôi phục"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_maximize"
+                app:tint="@color/text_primary" />
+
+            <ImageButton
+                android:id="@+id/btnInternalClose"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Đóng cửa sổ"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_close"
+                app:tint="@color/status_danger" />
+        </LinearLayout>
+
+        <!-- Slim PC Web Browser Address & Bookmark Bar (VISIBLE ONLY for BROWSER windows) -->
+        <LinearLayout
+            android:id="@+id/browserToolbar"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:background="#0F1623"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/btnBrowserBack"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:gravity="center"
+                android:text="◀"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/btnBrowserForward"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:gravity="center"
+                android:text="▶"
+                android:textColor="@color/text_secondary"
+                android:textSize="10sp" />
+
+            <EditText
+                android:id="@+id/etBrowserUrl"
+                android:layout_width="0dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@color/bg_canvas"
+                android:hint="Nhập link hoặc tìm Google..."
+                android:imeOptions="actionGo"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_secondary"
+                android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/btnQuickYt"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:background="@drawable/bg_pill_neutral"
+                android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="YT"
+                android:textColor="@color/status_danger"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnQuickMusic"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:layout_marginStart="3dp"
+                android:background="@drawable/bg_pill_neutral"
+                android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="Nhạc"
+                android:textColor="@color/accent_game"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnQuickGoogle"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:layout_marginStart="3dp"
+                android:background="@drawable/bg_pill_neutral"
+                android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="GG"
+                android:textColor="@color/accent_ui"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnDesktopUa"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:layout_marginStart="3dp"
+                android:background="@drawable/bg_pill_neutral"
+                android:gravity="center"
+                android:paddingStart="5dp"
+                android:paddingEnd="5dp"
+                android:text="PC"
+                android:textColor="@color/text_secondary"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- GPU-Accelerated WebView Canvas / Browser Host -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="#080C14">
+
+            <WebView
+                android:id="@+id/internalWebView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:focusable="true"
+                android:focusableInTouchMode="true" />
+
+            <TextView
+                android:id="@+id/tvInternalResizeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_pill_ui"
+                android:fontFamily="monospace"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp"
+                android:textColor="@color/text_primary"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/ivInternalResizeGrip"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="1dp"
+                android:contentDescription="Kéo góc để thu phóng cửa sổ"
+                android:src="@drawable/ic_resize_corner" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>
+

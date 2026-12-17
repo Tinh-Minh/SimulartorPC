@@ -48,6 +48,11 @@ import com.simpc.app.desktop.DexDpiScale
 import com.simpc.app.desktop.SentioFreeformLauncher
 import com.simpc.app.desktop.SentioLaunchOutcome
 import com.simpc.app.desktop.WindowRect
+import com.simpc.app.games.BuiltInGameInfo
+import com.simpc.app.games.InternalDesktopState
+import com.simpc.app.games.InternalWindowKind
+import com.simpc.app.games.InternalWindowManager
+import com.simpc.app.games.SimPcGameCatalog
 import com.simpc.app.overlay.FloatingTaskbarService
 import com.simpc.app.input.AndroidTouchDispatcher
 import com.simpc.app.input.ControlMode
@@ -87,7 +92,7 @@ import java.util.Locale
  *   (OS Pointer Capture + automatic hover/motion fallback for OriginOS 5 / Bluetooth mice) + WASD
  *   multi-touch + simultaneous physical touchscreen passthrough
  */
-class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
+class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalWindowView.Listener {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var shizukuBridge: ShizukuBridge
@@ -109,6 +114,10 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
     private val windowViews = LinkedHashMap<Int, FloatingWindowView>()
     private val windowEngines = LinkedHashMap<Int, KeymapEngine>()
     private val loadedProfiles = HashMap<Int, KeymapProfile>()
+
+    private val internalWindowManager = InternalWindowManager()
+    private val internalWindowViews = LinkedHashMap<Int, InternalWindowView>()
+    private var lastFocusedIsInternal: Boolean = false
 
     private var editingWindowId: Int? = null
     private var draftEditingProfile: KeymapProfile? = null
@@ -257,6 +266,8 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         cameraIdleJob?.cancel()
         trayClockJob?.cancel()
         peripheralDetector.unregister()
+        internalWindowViews.values.forEach { it.destroyWebView() }
+        internalWindowViews.clear()
         windowEngines.values.forEach { it.releaseAll() }
         windowManager.releaseAll(shizukuBridge.service)
         shizukuBridge.unregister()
@@ -580,16 +591,32 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
                 switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
             }
             windowManager.minimizeAllWindows()
+            internalWindowManager.minimizeAll()
         }
 
         binding.btnSnapArrange.setOnClickListener {
             hideStartMenu()
             val (deskW, deskH) = getDesktopSize()
-            windowManager.snapVisibleWindows(deskW, deskH, gapPx = (6 * resources.displayMetrics.density).toInt())
-            binding.floatingWindowsLayer.post {
-                windowViews.values.forEach { it.commitCurrentTextureToVirtualDisplay() }
+            val gap = (6 * resources.displayMetrics.density).toInt()
+            val hasInternalVisible = internalWindowManager.state.value.windows.any { !it.isMinimized }
+            if (hasInternalVisible) {
+                internalWindowManager.snapVisibleWindows(deskW, deskH, gapPx = gap)
+            }
+            if (windowManager.uiState.value.windows.any { !it.isMinimized }) {
+                windowManager.snapVisibleWindows(deskW, deskH, gapPx = gap)
+                binding.floatingWindowsLayer.post {
+                    windowViews.values.forEach { it.commitCurrentTextureToVirtualDisplay() }
+                }
             }
             showTransientBanner("Đã xếp gọn các cửa sổ (vẫn kéo 8 mép thu phóng tự do được)")
+        }
+
+        binding.btnGameHub.setOnClickListener {
+            openGameHubDialog()
+        }
+
+        binding.btnWebBrowser.setOnClickListener {
+            openInternalBrowserWindow(InternalWindowManager.DEFAULT_BROWSER_URL, "YouTube")
         }
 
         binding.btnPcExeLauncher.setOnClickListener {
@@ -816,6 +843,13 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
             event.keyCode == KeyEvent.KEYCODE_POWER
         ) {
+            return super.dispatchKeyEvent(event)
+        }
+
+        // If a native zero-Shizuku Game or Web Browser window is focused, deliver 100% of keyboard
+        // events directly to it (WASD, Z/X/C/V, 1-5, Space, typing) with 0ms latency!
+        val focusedInternal = internalWindowManager.state.value.focusedWindow
+        if (lastFocusedIsInternal && focusedInternal != null && inputRouter.mode == ControlMode.MODE_1_UI) {
             return super.dispatchKeyEvent(event)
         }
 
@@ -1072,6 +1106,13 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             peripheralDetector.status.collect { updatePeripheralBadge(it) }
         }
         lifecycleScope.launch {
+            internalWindowManager.state.collect { internalState ->
+                syncAndRenderInternalWindows(internalState)
+                renderTaskbarTabs(windowManager.uiState.value)
+                updateDesktopEmptyVisibility()
+            }
+        }
+        lifecycleScope.launch {
             windowManager.uiState.collect { uiState ->
                 syncWindowViewsAndEngines(uiState)
                 renderDesktop(uiState)
@@ -1174,17 +1215,123 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
             binding.tvModeBanner.bringToFront()
         }
 
-        val hasVisibleWindow = uiState.windows.any { !it.isMinimized }
+        updateDesktopEmptyVisibility()
+    }
+
+    private fun updateDesktopEmptyVisibility() {
+        val hasVisibleShizuku = windowManager.uiState.value.windows.any { !it.isMinimized }
+        val hasVisibleInternal = internalWindowManager.state.value.windows.any { !it.isMinimized }
+        val hasAnyVisible = hasVisibleShizuku || hasVisibleInternal
         binding.tvDesktopHint.visibility = View.GONE
-        binding.desktopClockWidget.visibility = if (hasVisibleWindow) View.GONE else View.VISIBLE
+        binding.desktopClockWidget.visibility = if (hasAnyVisible) View.GONE else View.VISIBLE
+    }
+
+    private fun syncAndRenderInternalWindows(internalState: InternalDesktopState) {
+        val activeIds = internalState.windows.mapTo(HashSet()) { it.windowId }
+        val staleIds = internalWindowViews.keys.filterNot { it in activeIds }
+        for (id in staleIds) {
+            internalWindowViews.remove(id)?.let { view ->
+                view.destroyWebView()
+                binding.floatingWindowsLayer.removeView(view)
+            }
+        }
+
+        val focusedId = internalState.focusedWindow?.windowId
+        val sorted = internalState.windows.sortedBy { it.zIndex }
+        for (win in sorted) {
+            val view = internalWindowViews.getOrPut(win.windowId) {
+                InternalWindowView(this).apply {
+                    windowId = win.windowId
+                    listener = this@MainActivity
+                }.also { binding.floatingWindowsLayer.addView(it) }
+            }
+            view.render(win, isFocused = win.windowId == focusedId)
+        }
+        val focusedView = focusedId?.let { internalWindowViews[it] }
+        if (focusedView != null) {
+            val topInternalIdx = internalWindowViews.values.maxOfOrNull {
+                binding.floatingWindowsLayer.indexOfChild(it)
+            } ?: -1
+            if (binding.floatingWindowsLayer.indexOfChild(focusedView) < topInternalIdx) {
+                binding.floatingWindowsLayer.post {
+                    focusedView.bringToFront()
+                    if (binding.startMenuPanel.visibility == View.VISIBLE) {
+                        binding.startMenuPanel.bringToFront()
+                    }
+                    if (binding.tvModeBanner.visibility == View.VISIBLE) {
+                        binding.tvModeBanner.bringToFront()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun openGameHubDialog() {
+        hideStartMenu()
+        if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+            switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
+        }
+        GameHubDialog.show(
+            activity = this,
+            onPlayGame = { game, forceNewSlot -> openBuiltInGameWindow(game, forceNewSlot) },
+            onOpenBrowser = { url, title -> openInternalBrowserWindow(url, title) }
+        )
+    }
+
+    private fun openBuiltInGameWindow(game: BuiltInGameInfo, forceNewSlot: Boolean) {
+        val (deskW, deskH) = getDesktopSize()
+        val d = resources.displayMetrics.density
+        val opened = internalWindowManager.openGameWindow(
+            game = game,
+            desktopWidth = deskW,
+            desktopHeight = deskH,
+            minWidth = (240f * d).toInt(),
+            minHeight = (170f * d).toInt(),
+            cascadeStepPx = (26f * d).toInt(),
+            forceNewSlot = forceNewSlot
+        )
+        if (opened == null) {
+            showTransientBanner("Đã đạt tối đa ${InternalWindowManager.MAX_INTERNAL_WINDOWS} cửa sổ Game/Web mở cùng lúc.")
+        } else {
+            lastFocusedIsInternal = true
+            binding.floatingWindowsLayer.post {
+                internalWindowViews[opened.windowId]?.requestWebFocus()
+            }
+        }
+    }
+
+    private fun openInternalBrowserWindow(url: String, title: String) {
+        hideStartMenu()
+        val (deskW, deskH) = getDesktopSize()
+        val d = resources.displayMetrics.density
+        val opened = internalWindowManager.openBrowserWindow(
+            initialUrl = url,
+            title = title,
+            desktopWidth = deskW,
+            desktopHeight = deskH,
+            minWidth = (240f * d).toInt(),
+            minHeight = (170f * d).toInt(),
+            cascadeStepPx = (26f * d).toInt()
+        )
+        if (opened == null) {
+            showTransientBanner("Đã đạt tối đa ${InternalWindowManager.MAX_INTERNAL_WINDOWS} cửa sổ Game/Web mở cùng lúc.")
+        } else {
+            lastFocusedIsInternal = true
+        }
     }
 
     private fun renderTaskbarTabs(uiState: DesktopUiState) {
         val focusedId = uiState.focusedWindow?.windowId
+        val internalState = internalWindowManager.state.value
+        val focusedInternalId = internalState.focusedWindow?.windowId
+
         val signature = buildString {
-            append(inputRouter.mode.name).append('|').append(focusedId).append('|')
+            append(inputRouter.mode.name).append('|').append(focusedId).append('|').append(focusedInternalId).append('|')
             for (win in uiState.windows) {
-                append(win.windowId).append(':').append(win.isMinimized).append(',')
+                append('S').append(win.windowId).append(':').append(win.isMinimized).append(',')
+            }
+            for (win in internalState.windows) {
+                append('I').append(win.windowId).append(':').append(win.isMinimized).append(':').append(win.title).append(',')
             }
         }
         if (signature == lastTaskbarTabsSignature) return
@@ -1193,6 +1340,37 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         binding.taskbarTabsContainer.removeAllViews()
         val inflater = LayoutInflater.from(this)
 
+        // 1. Native Zero-Shizuku Game & Browser Windows
+        for (win in internalState.windows) {
+            val tabBinding = ItemTaskbarTabBinding.inflate(inflater, binding.taskbarTabsContainer, false)
+            tabBinding.ivTabIcon.setImageResource(
+                if (win.kind == InternalWindowKind.GAME) R.drawable.ic_dex_grid else R.drawable.ic_snap
+            )
+            tabBinding.ivTabIcon.setColorFilter(
+                runCatching { android.graphics.Color.parseColor(win.accentHex) }
+                    .getOrDefault(ContextCompat.getColor(this, R.color.accent_game))
+            )
+            tabBinding.tvTabTitle.text = win.title
+
+            val isFocused = win.windowId == focusedInternalId && !win.isMinimized
+            val indicatorColor = when {
+                win.isMinimized -> R.color.border_subtle
+                isFocused -> R.color.accent_game
+                else -> R.color.text_secondary
+            }
+            tabBinding.tabActiveIndicator.setBackgroundColor(ContextCompat.getColor(this, indicatorColor))
+            tabBinding.taskbarTabRoot.alpha = if (win.isMinimized) 0.65f else 1.0f
+            tabBinding.taskbarTabRoot.setBackgroundResource(
+                if (isFocused) R.drawable.bg_pill_game else R.drawable.bg_pill_neutral
+            )
+            tabBinding.root.setOnClickListener {
+                hideStartMenu()
+                internalWindowManager.onTaskbarTabClicked(win.windowId)
+            }
+            binding.taskbarTabsContainer.addView(tabBinding.root)
+        }
+
+        // 2. Shizuku Pro VirtualDisplay Windows
         for (win in uiState.windows) {
             val tabBinding = ItemTaskbarTabBinding.inflate(inflater, binding.taskbarTabsContainer, false)
             tabBinding.ivTabIcon.setImageDrawable(win.app.icon)
@@ -1311,6 +1489,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
 
     override fun onWindowFocused(windowId: Int) {
         hideStartMenu()
+        lastFocusedIsInternal = false
         val prevId = windowManager.uiState.value.focusedWindow?.windowId
         if (prevId != windowId) {
             if (prevId != null) {
@@ -1464,6 +1643,42 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener {
         editingWindowId = null
         draftEditingProfile = null
         renderDesktop(windowManager.uiState.value)
+    }
+
+    // --- InternalWindowView.Listener (Zero-Shizuku Native Games & PC Web Browser) ---
+
+    override fun onInternalWindowFocused(windowId: Int) {
+        hideStartMenu()
+        lastFocusedIsInternal = true
+        if (internalWindowManager.state.value.focusedWindow?.windowId != windowId) {
+            internalWindowManager.bringToFront(windowId)
+        }
+    }
+
+    override fun onInternalWindowBoundsChanged(windowId: Int, newBounds: WindowRect) {
+        internalWindowManager.updateBoundsLive(windowId, newBounds)
+    }
+
+    override fun onInternalWindowMinimize(windowId: Int) {
+        internalWindowManager.minimizeWindow(windowId)
+    }
+
+    override fun onInternalWindowMaximizeToggle(windowId: Int) {
+        val (deskW, deskH) = getDesktopSize()
+        internalWindowManager.toggleMaximize(windowId, deskW, deskH)
+    }
+
+    override fun onInternalWindowClose(windowId: Int) {
+        internalWindowManager.closeWindow(windowId)
+    }
+
+    override fun onInternalWindowCloneSlot(windowId: Int, gameId: String) {
+        val game = SimPcGameCatalog.findById(gameId) ?: return
+        openBuiltInGameWindow(game, forceNewSlot = true)
+    }
+
+    override fun onInternalWindowTitleChanged(windowId: Int, title: String) {
+        internalWindowManager.updateTitle(windowId, title)
     }
 
     // --- Adapters ---

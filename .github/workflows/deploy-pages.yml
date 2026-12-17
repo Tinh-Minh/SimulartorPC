@@ -30,7 +30,7 @@ jobs:
           cp index.html _site/index.html
           cp update.json _site/update.json
           cp -r web/* _site/web/
-          cp dist/SimPC-v2.5.1-release.apk _site/dist/SimPC-v2.5.1-release.apk
+          cp dist/SimPC-v3.0.0-release.apk _site/dist/SimPC-v3.0.0-release.apk
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

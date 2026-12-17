@@ -1,12 +1,14 @@
 {
-  "versionCode": 9,
-  "versionName": "2.5.1",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v2.5.1-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v2.5.1-release.apk",
-  "sha256": "61743951A2297E904DB8275146F94C4EE3144F2989F237C744CF2C83AEAFEEFC",
-  "sizeBytes": 12210828,
+  "versionCode": 10,
+  "versionName": "3.0.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v3.0.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v3.0.0-release.apk",
+  "sha256": "03AA89BF12546A68EB647133A2159185720FD427854B6F107E88C46C09547229",
+  "sizeBytes": 12431849,
   "changelog": [
-    "Sửa lỗi đá văng / đơ khi mở ứng dụng ở chế độ 4G không Shizuku trên OriginOS 5 (gỡ cờ ẩn setLaunchWindowingMode)",
-    "Sửa lỗi chặn cảm ứng trên Android 15 của Thanh Taskbar nổi (thêm FLAG_NOT_TOUCH_MODAL, cố định chiều cao 38dp, giảm alpha <= 0.78 và gỡ lớp phủ hoàn toàn khi ở trong SimPC)"
+    "MỚI (0% Shizuku — chạy mượt trên 4G & offline): Kho Game SimPC (nút Game trên Taskbar) + Trình duyệt Web PC đa cửa sổ (nút Web: YouTube, Nhạc, Google, bật UA PC) mở tối đa 6 cửa sổ song song, kéo dãn 8 mép tự do và nhận chuột + bàn phím + cảm ứng trực tiếp",
+    "Game 1 — Ngọc Rồng: Dragon Soul: 3 Hành tinh (Trái Đất/Namek/Xayda), 6 bản đồ, Cây Đậu Thần, 7 Ngọc Rồng gọi Rồng Thần, Đệ tử, AUTO treo máy và nút + Acc mở 3–4 tài khoản lưu độc lập cùng lúc trên 1 màn hình",
+    "Game 2 — Grand Sea: Fruit Quest: 5 hòn đảo, chèo thuyền, 9 Trái Ác Quỷ (Z/X/C/V + né Logia), 5 thanh kiếm, nhiệm vụ NPC, cộng chỉ số, đánh Boss & bản đồ thu nhỏ",
+    "Game 3 — PokeCraft World: đào/xây khối kiểu Minecraft, bàn chế tạo, 20 loài linh thú tiến hóa khắc hệ, chiến đấu theo lượt & bắt thú đội hình 6 con, chu kỳ ngày/đêm"
   ]
 }
