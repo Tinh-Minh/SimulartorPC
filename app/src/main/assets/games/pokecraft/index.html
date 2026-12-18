@@ -3,53 +3,106 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>PokeCraft 3D Voxel</title>
+  <title>PokeCraft 3D • Cobblemon Voxel</title>
   <link rel="stylesheet" href="../common/simpc-game-kit.css" />
   <style>
     #crosshair {
-      position: absolute;
-      left: 50%; top: 50%;
-      width: 18px; height: 18px;
-      margin: -9px 0 0 -9px;
-      pointer-events: none;
-      z-index: 8;
+      position: absolute; left: 50%; top: 50%;
+      width: 18px; height: 18px; margin: -9px 0 0 -9px;
+      pointer-events: none; z-index: 8;
     }
     #crosshair::before, #crosshair::after {
-      content: ""; position: absolute; background: rgba(255,255,255,0.88);
-      box-shadow: 0 0 3px rgba(0,0,0,0.8);
+      content: ""; position: absolute; background: rgba(255,255,255,0.92);
+      box-shadow: 0 0 3px rgba(0,0,0,0.85);
     }
     #crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
     #crosshair::after { left: 0; top: 8px; width: 18px; height: 2px; }
-    .hotbar {
-      position: absolute;
-      bottom: 8px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 4px;
-      background: rgba(11,17,32,0.86);
-      border: 1px solid rgba(148,163,184,0.3);
-      padding: 4px 6px; border-radius: 10px;
-      z-index: 12;
+
+    /* Minecraft Hotbar Bottom-Center */
+    .mc-hotbar {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 2px;
+      background: #374151; border: 2px solid #111827;
+      box-shadow: inset 0 0 0 2px #6b7280;
+      padding: 3px; z-index: 16;
     }
     .hb-slot {
       width: 38px; height: 38px;
-      border-radius: 7px;
-      border: 1.5px solid #334155;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 9px; font-weight: 700;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
+      background: rgba(17,24,39,0.82); border: 2px solid #4b5563;
+      color: #f8fafc; font-size: 8.5px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
       cursor: pointer; position: relative;
     }
-    .hb-slot.active { border-color: #facc15; box-shadow: 0 0 0 1.5px #facc15; }
-    .hb-cnt { position: absolute; right: 2px; bottom: 1px; font-size: 8.5px; color: #38bdf8; }
+    .hb-slot.active { border-color: #f8fafc; box-shadow: inset 0 0 0 1.5px #facc15; background: rgba(55,65,81,0.92); }
+    .hb-cnt { position: absolute; right: 2px; bottom: 1px; font-size: 9px; color: #fde047; text-shadow: 1px 1px 0 #000; }
+
     #lookPad {
-      position: absolute;
-      right: 0; top: 52px; bottom: 110px; left: 45%;
-      z-index: 5;
-      touch-action: none;
+      position: absolute; right: 0; top: 50px; bottom: 100px; left: 42%;
+      z-index: 5; touch-action: none;
     }
+
+    /* Authentic Cobblemon In-World Battle HUD */
+    #cobbleBattleHud {
+      position: absolute; inset: 0; pointer-events: none; z-index: 15;
+      display: none;
+    }
+    #cobbleBattleHud.active { display: block; }
+    .cb-unit-card {
+      position: absolute; top: 10px;
+      background: rgba(31, 41, 55, 0.92);
+      border: 2.5px solid #9ca3af;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+      padding: 5px 9px; min-width: 210px;
+      pointer-events: auto;
+    }
+    .cb-unit-left { left: 10px; border-radius: 4px 12px 4px 4px; }
+    .cb-unit-right { right: 10px; border-radius: 12px 4px 4px 4px; text-align: right; }
+    .cb-unit-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #f8fafc; }
+    .cb-hp-track {
+      height: 9px; background: #111827; border: 1.5px solid #4b5563;
+      margin-top: 4px; overflow: hidden;
+    }
+    .cb-hp-fill { height: 100%; background: #4ade80; transition: width 0.2s ease; }
+
+    .cb-actions-grid {
+      position: absolute; left: 10px; bottom: 56px;
+      display: grid; grid-template-columns: repeat(2, 118px); gap: 6px;
+      pointer-events: auto;
+    }
+    .cb-act-btn {
+      background: rgba(55, 65, 81, 0.94); border: 2px solid #9ca3af;
+      color: #f8fafc; font-weight: 800; font-size: 12.5px;
+      padding: 9px 10px; border-radius: 3px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      text-shadow: 1px 1px 0 #000;
+    }
+    .cb-act-btn:active { transform: scale(0.96); }
+    .cb-fight { border-left: 5px solid #ef4444; }
+    .cb-switch { border-left: 5px solid #38bdf8; }
+    .cb-catch { border-left: 5px solid #f59e0b; }
+    .cb-run { border-left: 5px solid #22c55e; }
+
+    .cb-log-box {
+      position: absolute; right: 10px; bottom: 56px;
+      width: min(300px, 44%); height: 92px;
+      background: rgba(17, 24, 39, 0.9);
+      border: 2.5px solid #9ca3af;
+      padding: 7px 9px;
+      font-family: monospace; font-size: 11px; line-height: 1.38;
+      color: #e5e7eb; overflow-y: auto; pointer-events: auto;
+    }
+    .cb-submenu {
+      position: absolute; left: 10px; bottom: 146px;
+      display: flex; gap: 6px; flex-wrap: wrap; max-width: 340px;
+      pointer-events: auto;
+    }
+
     @media (max-width: 640px) {
-      .hb-slot { width: 30px; height: 30px; font-size: 8px; }
+      .hb-slot { width: 30px; height: 30px; font-size: 7.5px; }
+      .cb-unit-card { min-width: 155px; padding: 4px 6px; }
+      .cb-actions-grid { grid-template-columns: repeat(2, 92px); bottom: 48px; }
+      .cb-act-btn { padding: 6px; font-size: 11px; }
+      .cb-log-box { height: 74px; font-size: 10px; bottom: 48px; }
     }
   </style>
 </head>
@@ -59,7 +112,8 @@
   <div id="crosshair"></div>
   <div id="lookPad" title="Vuốt để xoay góc nhìn 360°"></div>
 
-  <div class="hud-top">
+  <!-- Explore HUD (hidden while in Cobblemon Duel View) -->
+  <div class="hud-top" id="exploreHud">
     <div class="hud-card" style="min-width:170px">
       <div class="hud-row" style="justify-content:space-between;margin-bottom:2px">
         <span style="font-size:11.5px;font-weight:800;color:#4ade80" id="hudTitle">PokeCraft 3D</span>
@@ -70,7 +124,7 @@
         <span>•</span>
         <span id="biomeText" style="color:#38bdf8">Đồng Cỏ</span>
         <span>•</span>
-        <span id="coordText">32,18,32</span>
+        <span id="coordText">8,20,8</span>
       </div>
       <div class="hud-row" style="margin-top:2px;font-size:10.5px;color:#e2e8f0">
         <span id="leadHud">Dẫn đầu: Pyrokit Lv.5</span>
@@ -80,27 +134,53 @@
     <div class="hud-card">
       <div class="hud-row">
         <button id="btnCamMode" class="btn btn-blue">👁 FPP/TPP [V]</button>
-        <button id="btnParty" class="btn btn-green">🐾 Đội Hình (<span id="partyCnt">1</span>/6)</button>
+        <button id="btnParty" class="btn btn-green">🐾 Đội (<span id="partyCnt">1</span>/6)</button>
         <button id="btnCraft" class="btn btn-amber">⚒ Chế Tạo</button>
-        <button id="btnDex" class="btn">📖 Pokedex</button>
+        <button id="btnDex" class="btn">📖 Dex</button>
         <button id="btnHeal" class="btn">💚 Hồi HP</button>
         <button id="btnAudio" class="btn">🔊</button>
       </div>
     </div>
   </div>
 
+  <!-- Authentic Cobblemon Battle Overlay over live 3D scene -->
+  <div id="cobbleBattleHud">
+    <div class="cb-unit-card cb-unit-left">
+      <div class="cb-unit-head"><span id="cbLeadName">Pyrokit</span><span id="cbLeadLv" style="color:#fde047">Lv.5</span></div>
+      <div class="cb-hp-track"><div id="cbLeadHpFill" class="cb-hp-fill" style="width:100%"></div></div>
+      <div style="font-size:10px;color:#cbd5e1;margin-top:2px" id="cbLeadHpTxt">HP 100/100</div>
+    </div>
+
+    <div class="cb-unit-card cb-unit-right">
+      <div class="cb-unit-head"><span id="cbWildName">Wild</span><span id="cbWildLv" style="color:#fca5a5">Lv.4</span></div>
+      <div class="cb-hp-track"><div id="cbWildHpFill" class="cb-hp-fill" style="width:100%"></div></div>
+      <div style="font-size:10px;color:#cbd5e1;margin-top:2px" id="cbWildHpTxt">HP 80/80</div>
+    </div>
+
+    <div id="cbSubmenu" class="cb-submenu"></div>
+
+    <div class="cb-actions-grid">
+      <button id="cbBtnFight" class="cb-act-btn cb-fight"><span>Fight</span><span>⚔</span></button>
+      <button id="cbBtnSwitch" class="cb-act-btn cb-switch"><span>Switch</span><span>🔄</span></button>
+      <button id="cbBtnCatch" class="cb-act-btn cb-catch"><span>Catch</span><span>🔴</span></button>
+      <button id="cbBtnRun" class="cb-act-btn cb-run"><span>Run</span><span>🏃</span></button>
+    </div>
+
+    <div id="cbLogBox" class="cb-log-box">Sẵn sàng chiến đấu!</div>
+  </div>
+
   <div id="tutorialBar" class="tutorial-pill" style="display:none"></div>
   <div id="toastBanner" class="toast-banner"></div>
   <div id="touchPad" class="touch-pad"><div id="touchKnob" class="touch-knob"></div></div>
 
-  <div class="skill-cluster">
-    <button class="skill-btn" id="btnMine"><span class="key-tag">[Chuột Trái]</span><span>⛏ Đào</span></button>
-    <button class="skill-btn" id="btnPlace"><span class="key-tag">[Chuột Phải]</span><span>🧱 Đặt</span></button>
+  <div class="skill-cluster" id="exploreActions">
+    <button class="skill-btn" id="btnMine"><span class="key-tag">[Click Trái]</span><span>⛏ Đào</span></button>
+    <button class="skill-btn" id="btnPlace"><span class="key-tag">[Click Phải]</span><span>🧱 Đặt</span></button>
     <button class="skill-btn" id="btnBattleNear"><span class="key-tag">[F / B]</span><span>⚔ Bắt Thú</span></button>
     <button class="skill-btn" id="btnJump"><span class="key-tag">[Space]</span><span>⬆ Nhảy</span></button>
   </div>
 
-  <div class="hotbar" id="hotbar"></div>
+  <div class="mc-hotbar" id="hotbar"></div>
 
   <div id="modalBackdrop" class="modal-backdrop">
     <div class="modal-box">

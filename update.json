@@ -1,13 +1,14 @@
 {
-  "versionCode": 13,
-  "versionName": "4.0.2",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.0.2-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.0.2-release.apk",
-  "sha256": "C60926B79B30E68C7ADF9B731BDDFD7D9A50B52DF0FF17978E7357662F50DFEB",
-  "sizeBytes": 13445052,
+  "versionCode": 14,
+  "versionName": "4.1.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.1.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.1.0-release.apk",
+  "sha256": "893918A964D43138FCA2C11194BA80F4A1BFC9FECBFC5F75FC53136785D33395",
+  "sizeBytes": 14434420,
   "changelog": [
-    "Sửa triệt để màn hình đen khi mở game: sửa lỗi fx.applyShake & vòng lặp setupCanvas() 60 lần/s trong Dragon Soul & Grand Sea, đồng bộ tên hàm sfx.beam() và sfx.levelUp()",
-    "Tắt LAYER_TYPE_HARDWARE thừa trên WebView để Android 15 / WebGL 3D PokeCraft render mượt, ép MIME application/javascript cho ES Module",
-    "Mở rộng kiểm tra origin trên SimPcNativeBridge & thêm trạng thái tải dữ liệu Cloud rõ ràng"
+    "SimPC v4.1.0 — Nâng cấp đồ họa cả 3 game sát chuẩn game gốc theo ảnh mẫu:",
+    "PokeCraft 3D (Cobblemon): đồng cỏ hoa dại 3D, linh thú multi-part chi tiết (vây/cổ/mai/sừng/cánh) và Battle HUD Cobblemon trực tiếp trong cảnh 3D (Top HP bars + 2x2 Fight/Switch/Catch/Run + Log + Hotbar)",
+    "Dragon Soul (Ngọc Rồng Online): cảnh Namek parallax nhà Capsule + khung chỉ số xanh lá/cam góc trên trái + 4 ô chiêu viền cam + nút Đậu Thần hình tròn + Đệ tử đi theo & hào quang SSJ",
+    "Grand Sea 3D (Blox Fruits): nâng cấp thành thế giới 3D góc nhìn thứ 3 trên nền Three.js với nhân vật R6 cầm kiếm, 5 đảo tường thành 3D, thuyền buồm 3D và HUD Health/Energy + [1] Melee/[2] Fruit/[3] Sword/[4] Boat + Bảng chiêu thức"
   ]
 }

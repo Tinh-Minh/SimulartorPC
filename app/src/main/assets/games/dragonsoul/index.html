@@ -3,23 +3,114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>Dragon Soul</title>
+  <title>Dragon Soul • Ngọc Rồng Online</title>
   <link rel="stylesheet" href="../common/simpc-game-kit.css" />
   <style>
-    .hud-stat { font-size: 11px; color: #cbd5e1; white-space: nowrap; }
-    .hud-stat b { color: #f8fafc; }
-    .gold-txt { color: #fbbf24 !important; }
-    .gem-txt { color: #34d399 !important; }
-    .db-row { display:flex; gap:3px; align-items:center; }
-    .db-dot {
-      width: 15px; height: 15px; border-radius: 50%;
-      background: #1e293b; border: 1px solid #475569;
-      font-size: 8px; display:flex; align-items:center; justify-content:center;
-      color: #64748b; font-weight: 800;
+    /* Classic Ngọc Rồng Online Top-Left Frame */
+    .nro-char-frame {
+      background: linear-gradient(180deg, #9a4a12, #612a06);
+      border: 2.5px solid #f59e0b;
+      border-radius: 14px;
+      padding: 5px 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.35);
+      pointer-events: auto;
+      min-width: 245px;
     }
-    .db-dot.owned {
-      background: radial-gradient(circle at 35% 35%, #fde047, #f97316);
-      border-color: #fef08a; color: #7c2d12;
+    .nro-name-pill {
+      background: linear-gradient(180deg, #86efac, #4ade80);
+      border: 2px solid #166534;
+      border-radius: 9px;
+      padding: 2px 6px;
+      color: #052e16;
+      font-weight: 900;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      max-width: 122px;
+    }
+    .nro-bars { flex: 1; min-width: 95px; display: flex; flex-direction: column; gap: 3px; }
+    .nro-bar {
+      position: relative; height: 11px; background: #291408;
+      border: 1.5px solid #451a03; border-radius: 999px; overflow: hidden;
+    }
+    .nro-bar-fill { height: 100%; border-radius: 999px; transition: width 0.12s linear; }
+    .nro-bar-txt {
+      position: absolute; inset: 0; font-size: 8.5px; font-weight: 800; color: #fff;
+      display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 2px #000;
+    }
+    .nro-mini-stats {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;
+      font-size: 10px; font-weight: 700; color: #fef3c7;
+    }
+    .nro-top-btns {
+      display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto;
+    }
+    .nro-round-btn {
+      background: linear-gradient(180deg, #fb923c, #c2410c);
+      border: 2px solid #fed7aa;
+      color: #fff;
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+    .nro-round-btn.active {
+      background: linear-gradient(180deg, #4ade80, #15803d);
+      border-color: #bbf7d0; color: #052e16;
+    }
+    /* Bottom-Left 4 Square Orange-Bordered NRO Skill Slots */
+    .nro-skill-bar {
+      position: absolute; left: 10px; bottom: 10px;
+      display: flex; gap: 6px; z-index: 12;
+    }
+    .nro-skill-slot {
+      width: 48px; height: 48px;
+      background: linear-gradient(145deg, #431407, #1c1917);
+      border: 2.5px solid #f97316;
+      border-radius: 10px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.6), inset 0 0 8px rgba(249,115,22,0.35);
+      color: #fff; font-size: 10px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; position: relative;
+    }
+    .nro-skill-slot.sel { border-color: #4ade80; box-shadow: 0 0 10px #4ade80; }
+    .nro-skill-slot:active { transform: scale(0.93); }
+    .nro-skill-key { font-size: 8.5px; color: #fde047; font-family: monospace; }
+    /* Bottom-Right Big Circular Senzu Bean Heart Button */
+    .nro-bean-circle {
+      position: absolute; right: 14px; bottom: 12px;
+      width: 58px; height: 58px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fb923c, #c2410c);
+      border: 3px solid #fed7aa;
+      color: #fff; font-weight: 900; font-size: 13px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.6); cursor: pointer; z-index: 12;
+    }
+    .nro-bean-circle:active { transform: scale(0.92); }
+    .nro-fly-btn {
+      position: absolute; right: 82px; bottom: 16px;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(15,23,42,0.75); border: 2px solid #38bdf8;
+      color: #e0f2fe; font-size: 10px; font-weight: 800; cursor: pointer; z-index: 12;
+    }
+    .touch-pad { left: 10px !important; bottom: 68px !important; width: 78px !important; height: 78px !important; }
+    .db-row { display:flex; gap:2px; align-items:center; }
+    .db-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #291408; border: 1px solid #f59e0b;
+      font-size: 8px; display:flex; align-items:center; justify-content:center;
+      color: #9ca3af; font-weight: 800;
+    }
+    .db-dot.owned { background: radial-gradient(circle at 35% 35%, #fde047, #ea580c); color: #450a0a; }
+    @media (max-width: 640px) {
+      .nro-char-frame { min-width: 160px; padding: 4px 6px; }
+      .nro-skill-slot { width: 40px; height: 40px; font-size: 9px; }
+      .nro-bean-circle { width: 48px; height: 48px; font-size: 11px; }
+      .nro-fly-btn { right: 68px; width: 38px; height: 38px; }
     }
   </style>
 </head>
@@ -28,61 +119,65 @@
   <canvas id="gameCanvas"></canvas>
 
   <div class="hud-top">
-    <div class="hud-card" style="min-width:170px">
-      <div class="hud-row" style="justify-content:space-between;margin-bottom:3px">
-        <span style="font-size:11.5px;font-weight:800;color:#fbbf24" id="hudTitle">Chiến Binh</span>
-        <span data-cloud-badge class="cloud-pill">Đang tải...</span>
+    <div class="nro-char-frame">
+      <div style="display:flex;gap:6px;align-items:center">
+        <div class="nro-name-pill">
+          <span id="hudTitle">Chiến Binh</span>
+          <span data-cloud-badge class="cloud-pill" style="padding:1px 5px;font-size:8.5px">Cloud</span>
+        </div>
+        <div class="nro-bars">
+          <div class="nro-bar">
+            <div id="hpFill" class="nro-bar-fill" style="background:linear-gradient(90deg,#ef4444,#f87171);width:100%"></div>
+            <div id="hpText" class="nro-bar-txt">100/100</div>
+          </div>
+          <div class="nro-bar">
+            <div id="kiFill" class="nro-bar-fill" style="background:linear-gradient(90deg,#0ea5e9,#38bdf8);width:100%"></div>
+            <div id="kiText" class="nro-bar-txt">100/100</div>
+          </div>
+        </div>
       </div>
-      <div class="hud-row" style="margin-bottom:3px">
-        <span class="hud-stat" style="width:18px;color:#ef4444;font-weight:700">HP</span>
-        <div class="bar-wrap"><div id="hpFill" class="bar-fill" style="background:linear-gradient(90deg,#dc2626,#f87171);width:100%"></div></div>
-        <span class="hud-stat" id="hpText">100/100</span>
+      <div class="nro-mini-stats">
+        <span>SM:<b id="smText">1,500</b></span>
+        <span>TN:<b id="tnText" style="color:#7dd3fc">0</b></span>
+        <span>Vàng:<b id="goldText" style="color:#fde047">600</b></span>
+        <span>Ngọc:<b id="gemText" style="color:#86efac">25</b></span>
+        <span id="buffBadge" style="display:none;color:#facc15">⚡x2</span>
       </div>
-      <div class="hud-row" style="margin-bottom:3px">
-        <span class="hud-stat" style="width:18px;color:#38bdf8;font-weight:700">KI</span>
-        <div class="bar-wrap"><div id="kiFill" class="bar-fill" style="background:linear-gradient(90deg,#0284c7,#38bdf8);width:100%"></div></div>
-        <span class="hud-stat" id="kiText">100/100</span>
-      </div>
-      <div class="hud-row">
-        <span class="hud-stat">SM: <b id="smText">1,500</b></span>
-        <span class="hud-stat">TN: <b id="tnText" style="color:#38bdf8">0</b></span>
-        <span class="hud-stat">Vàng: <b id="goldText" class="gold-txt">600</b></span>
-        <span class="hud-stat">Ngọc: <b id="gemText" class="gem-txt">25</b></span>
-        <span class="hud-stat" id="buffBadge" style="display:none;color:#facc15;font-weight:700">⚡x2 TN</span>
-      </div>
-      <div class="hud-row" style="margin-top:3px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:3px">
         <div class="db-row" id="dbRow"></div>
-        <span class="hud-stat" id="discipleHud" style="color:#c084fc"></span>
+        <span id="discipleHud" style="font-size:9.5px;color:#a5f3fc;font-weight:700"></span>
       </div>
     </div>
 
-    <div class="hud-card">
-      <div class="hud-row">
-        <button id="btnMap" class="btn btn-blue">🗺 Map (<span id="mapBadge">Trái Đất</span>)</button>
-        <button id="btnChar" class="btn">⚡ Chỉ số (<span id="tnDot">0</span>)</button>
-        <button id="btnBag" class="btn">🎒 Túi Đồ</button>
-        <button id="btnShop" class="btn btn-amber">🛒 Cửa Hàng</button>
-        <button id="btnQuest" class="btn">📜 Nhiệm Vụ</button>
-        <button id="btnWish" class="btn" style="background:#7e22ce;border-color:#c084fc">🐉 Rồng Thần</button>
-        <button id="btnAuto" class="btn">🤖 AUTO: Tắt [Q]</button>
-        <button id="btnAudio" class="btn">🔊</button>
-      </div>
+    <div class="nro-top-btns">
+      <button id="btnMap" class="nro-round-btn">🗺 <span id="mapBadge">Làng</span></button>
+      <button id="btnChar" class="nro-round-btn">⚡ Chỉ số (<span id="tnDot">0</span>)</button>
+      <button id="btnBag" class="nro-round-btn">🎒 Túi</button>
+      <button id="btnShop" class="nro-round-btn">🛒 Shop</button>
+      <button id="btnQuest" class="nro-round-btn">💬 NV</button>
+      <button id="btnWish" class="nro-round-btn">🐉 Rồng</button>
+      <button id="btnAuto" class="nro-round-btn">🤖 AUTO [Q]</button>
+      <button id="btnAudio" class="nro-round-btn">🔊</button>
     </div>
   </div>
 
-  <div id="tutorialBar" class="tutorial-pill" style="display:none"></div>
+  <div id="tutorialBar" class="tutorial-pill" style="top:84px;display:none"></div>
   <div id="toastBanner" class="toast-banner"></div>
-
   <div id="touchPad" class="touch-pad"><div id="touchKnob" class="touch-knob"></div></div>
 
-  <div class="skill-cluster">
-    <button class="skill-btn" id="skPunch"><span class="key-tag">[J / 1]</span><span>Đấm</span></button>
-    <button class="skill-btn" id="skBlast"><span class="key-tag">[K / 2]</span><span>Chưởng</span></button>
-    <button class="skill-btn" id="skBeam"><span class="key-tag">[L / 3]</span><span>Kame</span></button>
-    <button class="skill-btn" id="skJump"><span class="key-tag">[Space]</span><span>Bay/Nhảy</span></button>
-    <button class="skill-btn" id="skBean"><span class="key-tag">[E / 4]</span><span>Đậu (<span id="beanCount">3</span>)</span></button>
-    <button class="skill-btn" id="skCharge"><span class="key-tag">[R / 5]</span><span>Tụ KI</span></button>
+  <!-- NRO Bottom-Left 4 Orange-Bordered Skill Icons -->
+  <div class="nro-skill-bar">
+    <button class="nro-skill-slot sel" id="skPunch"><span style="font-size:17px">💥</span><span>Đấm</span><span class="nro-skill-key">[J/1]</span></button>
+    <button class="nro-skill-slot" id="skBlast"><span style="font-size:17px">🌀</span><span>Chưởng</span><span class="nro-skill-key">[K/2]</span></button>
+    <button class="nro-skill-slot" id="skBeam"><span style="font-size:17px">⚡</span><span>Kame</span><span class="nro-skill-key">[L/3]</span></button>
+    <button class="nro-skill-slot" id="skCharge"><span style="font-size:17px">🔥</span><span>Tụ KI</span><span class="nro-skill-key">[R/5]</span></button>
   </div>
+
+  <button class="nro-fly-btn" id="skJump">Bay<br>[Space]</button>
+  <button class="nro-bean-circle" id="skBean">
+    <span style="font-size:16px">❤</span>
+    <span id="beanCount">3</span>
+  </button>
 
   <div id="modalBackdrop" class="modal-backdrop">
     <div class="modal-box">

@@ -16,12 +16,12 @@
   };
 
   const MAPS = [
-    { id: 0, name: "Làng Aru (An toàn)",  bgTop: "#0c2d48", bgBot: "#145da0", ground: "#2e8b57", reqSm: 0,       mobHp: 120,    mobAtk: 6,    mobTn: 90,     gold: 26,   sprite: "mob_dino", mobName: "Khủng Long Con" },
-    { id: 1, name: "Rừng Xanh Bất Tận",   bgTop: "#052e16", bgBot: "#166534", ground: "#15803d", reqSm: 5000,    mobHp: 580,    mobAtk: 22,   mobTn: 360,    gold: 72,   sprite: "mob_ape",  mobName: "Khi Đột Hoang" },
-    { id: 2, name: "Đảo Kame Thần Quy",   bgTop: "#083344", bgBot: "#0284c7", ground: "#eab308", reqSm: 28000,   mobHp: 2100,   mobAtk: 70,   mobTn: 1250,   gold: 210,  sprite: "mob_golem",mobName: "Giáp Binh Biển" },
-    { id: 3, name: "Hành Tinh Namek",     bgTop: "#064e3b", bgBot: "#047857", ground: "#10b981", reqSm: 140000,  mobHp: 8500,   mobAtk: 230,  mobTn: 4800,   gold: 580,  sprite: "mob_ape",  mobName: "Lính Fide Xanh" },
-    { id: 4, name: "Núi Đá Thần Linh",    bgTop: "#3b0764", bgBot: "#6b21a8", ground: "#475569", reqSm: 650000,  mobHp: 32000,  mobAtk: 780,  mobTn: 16500,  gold: 1650, sprite: "mob_golem",mobName: "Hộ Vệ Thần" },
-    { id: 5, name: "Đấu Trường Vũ Trụ",   bgTop: "#1e0924", bgBot: "#450a0a", ground: "#334155", reqSm: 2500000, mobHp: 115000, mobAtk: 2100, mobTn: 55000,  gold: 5200, sprite: "boss_cosmic", mobName: "Chiến Binh Hủy Diệt", hasBoss: true }
+    { id: 0, name: "Làng Aru (An toàn)",  tint: null,                   reqSm: 0,       mobHp: 120,    mobAtk: 6,    mobTn: 90,     gold: 26,   sprite: "mob_dino", mobName: "Khủng Long Con" },
+    { id: 1, name: "Rừng Xanh Bất Tận",   tint: "rgba(6,78,59,0.22)",   reqSm: 5000,    mobHp: 580,    mobAtk: 22,   mobTn: 360,    gold: 72,   sprite: "mob_ape",  mobName: "Khỉ Đột Hoang" },
+    { id: 2, name: "Đảo Kame Thần Quy",   tint: "rgba(14,165,233,0.18)",reqSm: 28000,   mobHp: 2100,   mobAtk: 70,   mobTn: 1250,   gold: 210,  sprite: "mob_golem",mobName: "Giáp Binh Biển" },
+    { id: 3, name: "Hành Tinh Namek",     tint: null,                   reqSm: 140000,  mobHp: 8500,   mobAtk: 230,  mobTn: 4800,   gold: 580,  sprite: "mob_ape",  mobName: "Lính Fide Xanh" },
+    { id: 4, name: "Núi Đá Thần Linh",    tint: "rgba(107,33,168,0.24)",reqSm: 650000,  mobHp: 32000,  mobAtk: 780,  mobTn: 16500,  gold: 1650, sprite: "mob_golem",mobName: "Hộ Vệ Thần" },
+    { id: 5, name: "Đấu Trường Vũ Trụ",   tint: "rgba(69,10,10,0.42)",  reqSm: 2500000, mobHp: 115000, mobAtk: 2100, mobTn: 55000,  gold: 5200, sprite: "boss_cosmic", mobName: "Chiến Binh Hủy Diệt", hasBoss: true }
   ];
 
   const SHOP_ITEMS = [
@@ -46,6 +46,7 @@
 
   const SPRITES = {};
   SimPcKit.preloadImages({
+    bg_namek: "assets/bg_namek_env.png",
     hero_idle: "assets/hero_idle.png",
     hero_run: "assets/hero_run.png",
     hero_blast: "assets/hero_blast.png",
@@ -90,7 +91,6 @@
   let gameReady = false;
   let lowPerf = false;
 
-  // Batching reward delta for Supabase Cloud RPC
   let pendingKills = 0;
   let pendingBossKills = 0;
   let lastRewardFlushMs = Date.now();
@@ -99,9 +99,9 @@
   const cd = { punch: 0, blast: 0, beam: 0 };
   let attackAnimUntil = 0;
   const WORLD_W = 1480;
-  const GROUND_Y = 318;
-  const TREE_X = 110;
-  const NPC_X = 215;
+  const GROUND_Y = 330;
+  const TREE_X = 115;
+  const NPC_X = 240;
 
   function applyCloudState(data) {
     if (!data || !data.character) return;
@@ -142,100 +142,60 @@
   }
 
   function saveLocalOnly() {
-    if (!SimPcKit.cloud.isCloudActive()) {
-      SimPcKit.save("dragonsoul", {
-        ...st,
-        lastBeanAt: Date.now()
-      });
-    }
+    if (!SimPcKit.cloud.isCloudActive()) SimPcKit.save("dragonsoul", { ...st, lastBeanAt: Date.now() });
   }
-
   function queueCloudSnapshot(immediate = false) {
     if (SimPcKit.cloud.isCloudActive()) {
-      SimPcKit.cloud.queueSnapshot({
-        map_id: st.mapId,
-        x: Math.round(st.x),
-        y: Math.round(st.y),
-        auto_farm: !!st.auto
-      }, immediate);
-    } else {
-      saveLocalOnly();
-    }
+      SimPcKit.cloud.queueSnapshot({ map_id: st.mapId, x: Math.round(st.x), y: Math.round(st.y), auto_farm: !!st.auto }, immediate);
+    } else saveLocalOnly();
   }
 
-  async function flushPendingRewards(force = false) {
+  async function flushPendingRewards() {
     if (pendingKills <= 0 && pendingBossKills <= 0) return;
-    if (!SimPcKit.cloud.isCloudActive()) {
-      saveLocalOnly();
-      return;
-    }
-    const mk = pendingKills;
-    const bk = pendingBossKills;
-    pendingKills = 0;
-    pendingBossKills = 0;
+    if (!SimPcKit.cloud.isCloudActive()) { saveLocalOnly(); return; }
+    const mk = pendingKills, bk = pendingBossKills;
+    pendingKills = 0; pendingBossKills = 0;
     lastRewardFlushMs = Date.now();
     const res = await SimPcKit.cloud.runRpc("rpc_ds_claim_rewards", {
-      p_map_id: st.mapId,
-      p_mob_kills: mk,
-      p_boss_kills: bk,
-      p_operation_id: SimPcKit.uuid()
+      p_map_id: st.mapId, p_mob_kills: mk, p_boss_kills: bk, p_operation_id: SimPcKit.uuid()
     });
-    if (res.ok && res.data && res.data.state) {
-      applyCloudState(res.data.state);
-    } else {
-      // Restore delta so next sync retries seamlessly
-      pendingKills += mk;
-      pendingBossKills += bk;
-    }
+    if (res.ok && res.data && res.data.state) applyCloudState(res.data.state);
+    else { pendingKills += mk; pendingBossKills += bk; }
   }
 
   async function runEconomyRpc(fn, args, offlineApplyFn) {
     if (SimPcKit.cloud.isCloudActive()) {
-      await flushPendingRewards(true);
+      await flushPendingRewards();
       const res = await SimPcKit.cloud.runRpc(fn, args);
-      if (res.ok && res.data) {
-        if (res.data.state) applyCloudState(res.data.state);
-        return res;
-      }
+      if (res.ok && res.data) { if (res.data.state) applyCloudState(res.data.state); return res; }
       showToast(res.error || "Thao tác bị từ chối trên Cloud");
       return res;
-    } else {
-      const out = offlineApplyFn();
-      saveLocalOnly();
-      syncHud();
-      return out;
     }
+    const out = offlineApplyFn();
+    saveLocalOnly(); syncHud();
+    return out;
   }
 
   function getDerivedStats() {
-    let maxHp = st.baseHp;
-    let maxKi = st.baseKi;
-    let atk = st.baseAtk;
-    let def = st.baseDef;
-    let mult = 1.0;
-
+    let maxHp = st.baseHp, maxKi = st.baseKi, atk = st.baseAtk, def = st.baseDef, mult = 1.0;
     if (st.planet === "namek") maxHp = Math.floor(maxHp * 1.2);
     if (st.planet === "saiyan") atk = Math.floor(atk * 1.2);
-
     ["ao", "gang", "rada", "ct"].forEach((s) => {
       const it = SHOP_ITEMS.find((x) => x.id === st.gear[s]);
       if (it) { maxHp += it.hp; maxKi += it.ki; atk += it.atk; def += it.def; mult *= it.mult; }
     });
-
     const starBonus = 1 + st.stars * 0.14;
     const discipleBonus = st.hasDisciple ? Math.floor(st.discipleSm * 0.002) : 0;
     const isX2 = SimPcKit.cloud.serverNowMs() < st.x2BuffUntil;
     if (isX2) mult *= 2.0;
     if (st.planet === "earth") mult *= 1.15;
-
     return {
       maxHp: Math.floor(maxHp * starBonus),
       maxKi: Math.floor(maxKi * starBonus),
       atk: Math.floor(atk * starBonus) + discipleBonus,
       def: Math.floor(def * starBonus),
       crit: st.critChance + (st.planet === "saiyan" ? 6 : 0),
-      tnsmMult: mult,
-      isX2
+      tnsmMult: mult, isX2
     };
   }
 
@@ -243,15 +203,14 @@
     const el = document.getElementById("tutorialBar");
     if (!st.created || st.tutorialStep >= 5) { el.style.display = "none"; return; }
     const msgs = [
-      "Bước 1/4: Dùng [WASD] di chuyển & bấm [J / 1] đánh Khủng Long Con!",
-      "Bước 2/4: Mở [⚡ Chỉ số] để cộng Tiềm Năng hoặc mua Áo/Găng ở [🛒 Cửa Hàng].",
-      "Bước 3/4: Bấm [🤖 AUTO] để treo máy tự đánh hoặc [E / 4] ăn Đậu Thần.",
-      "Bước 4/4: Săn đủ Sức Mạnh sang Map mới & diệt Boss Vũ Trụ (Map 5) để triệu hồi Rồng!"
+      "Bước 1/4: Dùng [WASD] di chuyển & bấm [J / Đấm] đánh Khủng Long Con!",
+      "Bước 2/4: Mở [⚡ Chỉ số] cộng Tiềm Năng hoặc mua trang bị ở [🛒 Shop].",
+      "Bước 3/4: Bấm [🤖 AUTO] treo máy hoặc chạm nút [❤ Đậu] góc phải.",
+      "Bước 4/4: Săn đủ SM sang Map mới & diệt Boss Vũ Trụ (Map 5) gọi Rồng Thần!"
     ];
     el.style.display = "block";
     el.innerHTML = `${msgs[Math.min(3, st.tutorialStep)]} <button id="btnSkipTut" class="btn" style="padding:1px 5px;margin-left:4px">Ẩn</button>`;
-    const skip = el.querySelector("#btnSkipTut");
-    if (skip) skip.onclick = () => { st.tutorialStep = 5; updateTutorialBanner(); };
+    el.querySelector("#btnSkipTut").onclick = () => { st.tutorialStep = 5; updateTutorialBanner(); };
   }
 
   function syncHud() {
@@ -273,19 +232,16 @@
     if (d.isX2) {
       const remSec = Math.max(0, Math.ceil((st.x2BuffUntil - SimPcKit.cloud.serverNowMs()) / 1000));
       buffEl.style.display = "inline";
-      buffEl.textContent = `⚡x2 TN (${Math.floor(remSec / 60)}p${remSec % 60}s)`;
-    } else {
-      buffEl.style.display = "none";
-    }
+      buffEl.textContent = `⚡x2 (${Math.floor(remSec / 60)}p${remSec % 60}s)`;
+    } else buffEl.style.display = "none";
 
     document.getElementById("discipleHud").textContent = st.hasDisciple ? `🤝 Đệ: ${SimPcKit.fmtNum(st.discipleSm)}` : "";
     const autoBtn = document.getElementById("btnAuto");
-    autoBtn.textContent = st.auto ? "🤖 AUTO: BẬT [Q]" : "🤖 AUTO: Tắt [Q]";
-    autoBtn.classList.toggle("btn-green", st.auto);
+    autoBtn.textContent = st.auto ? "🤖 AUTO: BẬT" : "🤖 AUTO [Q]";
+    autoBtn.classList.toggle("active", st.auto);
 
-    const dbRow = document.getElementById("dbRow");
-    dbRow.innerHTML = st.dragonBalls.map((c, idx) =>
-      `<span class="db-dot ${c > 0 ? "owned" : ""}" title="${idx + 1} Sao">${c > 0 ? (idx + 1) : ""}</span>`
+    document.getElementById("dbRow").innerHTML = st.dragonBalls.map((c, idx) =>
+      `<span class="db-dot ${c > 0 ? "owned" : ""}">${c > 0 ? (idx + 1) : ""}</span>`
     ).join("");
   }
 
@@ -293,19 +249,17 @@
     mobs = [];
     const m = MAPS[st.mapId];
     if (st.mapId === 0) {
-      for (let i = 0; i < 3; i++) mobs.push(makeMob(m, 520 + i * 240, false));
+      for (let i = 0; i < 3; i++) mobs.push(makeMob(m, 540 + i * 240, false));
       return;
     }
-    const count = 4;
-    for (let i = 0; i < count; i++) mobs.push(makeMob(m, 340 + i * 250, false));
+    for (let i = 0; i < 4; i++) mobs.push(makeMob(m, 340 + i * 250, false));
     if (m.hasBoss) mobs.push(makeMob(m, 1180, true));
   }
 
   function makeMob(m, x, isBoss) {
     const mult = isBoss ? 8 : 1;
     return {
-      x, y: GROUND_Y,
-      homeX: x,
+      x, y: GROUND_Y, homeX: x,
       hp: m.mobHp * mult, maxHp: m.mobHp * mult,
       atk: m.mobAtk * (isBoss ? 2.5 : 1),
       tn: m.mobTn * (isBoss ? 12 : 1),
@@ -323,7 +277,7 @@
       showToast(`Cần ${SimPcKit.fmtNum(target.reqSm)} Sức Mạnh để vào ${target.name}!`);
       return;
     }
-    flushPendingRewards(true);
+    flushPendingRewards();
     st.mapId = id;
     st.unlockedMapMax = Math.max(st.unlockedMapMax, id);
     st.x = 180; st.y = GROUND_Y;
@@ -334,7 +288,6 @@
     showToast(`Đã dịch chuyển tới ${target.name}`);
   }
 
-  // --- Combat & Actions ---
   function dealDamage(mob, dmg, isCrit) {
     if (mob.respawn > 0) return;
     mob.hp -= dmg;
@@ -349,34 +302,21 @@
     const gainTn = Math.floor(mob.tn * d.tnsmMult);
     const gainSm = Math.floor(gainTn * 0.85);
     const gainGold = mob.gold + (st.planet === "earth" ? Math.ceil(mob.gold * 0.15) : 0);
-
-    st.sm += gainSm;
-    st.tn += gainTn;
-    st.gold += gainGold;
-    st.killsTotal++;
+    st.sm += gainSm; st.tn += gainTn; st.gold += gainGold; st.killsTotal++;
     if (mob.isBoss) st.bossKillsTotal++;
     if (st.hasDisciple) st.discipleSm += Math.floor(gainSm * 0.5);
-
-    if (st.tutorialStep === 0 && st.killsTotal >= 3) {
-      st.tutorialStep = 1;
-      updateTutorialBanner();
-      showToast("Hoàn thành bước 1! Hãy bấm [⚡ Chỉ số] hoặc [🛒 Cửa Hàng]");
-    }
-
+    if (st.tutorialStep === 0 && st.killsTotal >= 3) { st.tutorialStep = 1; updateTutorialBanner(); showToast("Hoàn thành bước 1! Hãy bấm [⚡ Chỉ số] hoặc [🛒 Shop]"); }
     pendingKills += mob.isBoss ? 0 : 1;
     if (mob.isBoss) pendingBossKills += 1;
 
-    // Dragon ball drop chance
     const dropChance = mob.isBoss ? 0.92 : (0.04 + st.mapId * 0.015);
     if (Math.random() < dropChance) {
       const starIdx = Math.min(6, Math.floor(Math.random() * (mob.isBoss ? 7 : Math.min(7, st.mapId + 2))));
       st.dragonBalls[starIdx] = (st.dragonBalls[starIdx] || 0) + 1;
-      drops.push({ x: mob.x, y: mob.y - 20, label: `Ngọc ${starIdx + 1}★`, life: 2.0 });
       showToast(`✨ Nhặt được Ngọc Rồng ${starIdx + 1} Sao!`);
     }
     fx.floatText(mob.x, mob.y - 68, `+${SimPcKit.fmtNum(gainTn)} TN  +${gainGold}V`, "#34d399", 12);
     SimPcKit.sfx.coin();
-
     mob.respawn = mob.isBoss ? 7.0 : 2.3;
     if (Date.now() - lastRewardFlushMs >= 30000) flushPendingRewards();
     syncHud();
@@ -397,17 +337,16 @@
       }
     }
     SimPcKit.sfx.hit();
-    if (!hit) fx.burst(st.x + st.facing * 40, st.y - 30, "#94a3b8", 4, 80, 2);
+    if (!hit) fx.burst(st.x + st.facing * 40, st.y - 30, "#fde047", 4, 80, 2);
   }
 
   function attackBlast(isKame) {
     if (modalOpen || !st.created) return;
     const d = getDerivedStats();
     const cost = Math.max(8, Math.floor(d.maxKi * (isKame ? 0.16 : 0.06)));
-    if (ki < cost) { showToast("Không đủ KI! Bấm [R / 5] để Tụ KI."); return; }
+    if (ki < cost) { showToast("Không đủ KI! Bấm [R / Tụ KI]."); return; }
     if (isKame && cd.beam > 0) return;
     if (!isKame && cd.blast > 0) return;
-
     ki -= cost;
     attackAnimUntil = performance.now() + 260;
     cd[isKame ? "beam" : "blast"] = isKame ? 1.4 : 0.48;
@@ -423,23 +362,15 @@
   }
 
   async function useBean() {
-    if (st.beans <= 0 && st.treeBeans <= 0) {
-      showToast("Chưa có Đậu Thần trên cây (hãy chờ vài giây)!");
-      return;
-    }
+    if (st.beans <= 0 && st.treeBeans <= 0) { showToast("Chưa có Đậu Thần trên cây!"); return; }
     const res = await runEconomyRpc("rpc_ds_harvest_and_eat_bean", { p_action: "EAT" }, () => {
       if (st.beans <= 0 && st.treeBeans > 0) { st.beans += st.treeBeans; st.treeBeans = 0; }
       if (st.beans <= 0) return { ok: false };
-      st.beans--;
-      return { ok: true };
+      st.beans--; return { ok: true };
     });
     if (res.ok) {
-      const d = getDerivedStats();
-      hp = d.maxHp; ki = d.maxKi;
-      if (res.data && typeof res.data.beans === "number") {
-        st.beans = res.data.beans;
-        st.treeBeans = res.data.tree_beans;
-      }
+      const d = getDerivedStats(); hp = d.maxHp; ki = d.maxKi;
+      if (res.data && typeof res.data.beans === "number") { st.beans = res.data.beans; st.treeBeans = res.data.tree_beans; }
       fx.burst(st.x, st.y - 26, "#4ade80", 16, 130, 4);
       SimPcKit.sfx.heal();
       showToast("💚 Đã ăn Đậu Thần! Hồi đầy 100% HP & KI!");
@@ -448,30 +379,19 @@
     }
   }
 
-  // --- Modals (Char Creation / Map / Stats / Bag / Shop / Quests / Wish) ---
+  // --- Modals ---
   const modalBackdrop = document.getElementById("modalBackdrop");
   const modalTitle = document.getElementById("modalTitle");
   const modalBody = document.getElementById("modalBody");
-  function openModal(title, html) {
-    modalOpen = true;
-    modalTitle.textContent = title;
-    modalBody.innerHTML = html;
-    modalBackdrop.classList.add("open");
-  }
-  function closeModal() {
-    modalOpen = false;
-    modalBackdrop.classList.remove("open");
-  }
-  document.getElementById("btnModalClose").onclick = () => {
-    if (!st.created) { showToast("Hãy chọn hành tinh và tạo nhân vật trước!"); return; }
-    closeModal();
-  };
+  function openModal(t, html) { modalOpen = true; modalTitle.textContent = t; modalBody.innerHTML = html; modalBackdrop.classList.add("open"); }
+  function closeModal() { modalOpen = false; modalBackdrop.classList.remove("open"); }
+  document.getElementById("btnModalClose").onclick = () => { if (!st.created) showToast("Hãy tạo nhân vật trước!"); else closeModal(); };
 
   function openCharacterCreatorModal() {
     let selectedPlanet = st.planet || "earth";
-    openModal("Tạo Chiến Binh Mới • Dragon Soul", `
-      <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px">Đặt tên & chọn Hành Tinh xuất phát của bạn:</div>
-      <input id="dsCharName" class="auth-input" value="Chiến Binh" maxlength="18" placeholder="Tên nhân vật (2-18 ký tự)" />
+    openModal("Tạo Chiến Binh Mới • Ngọc Rồng", `
+      <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px">Đặt tên & chọn Hành Tinh xuất phát:</div>
+      <input id="dsCharName" class="auth-input" value="Chiến Binh" maxlength="18" />
       <div class="grid-3" style="margin-bottom:10px">
         ${Object.entries(PLANETS).map(([k, p]) => `
           <div class="item-card ds-planet-card" data-planet="${k}" style="cursor:pointer;border-color:${k === selectedPlanet ? p.badge : "#1e293b"}">
@@ -492,115 +412,55 @@
     });
     modalBody.querySelector("#btnConfirmCreateChar").onclick = async () => {
       const charName = (modalBody.querySelector("#dsCharName").value || "Chiến Binh").trim();
-      const res = await runEconomyRpc("rpc_ds_create_character", {
-        p_planet: selectedPlanet,
-        p_char_name: charName
-      }, () => {
-        st.created = true;
-        st.planet = selectedPlanet;
-        st.charName = charName;
-        return { ok: true };
+      const res = await runEconomyRpc("rpc_ds_create_character", { p_planet: selectedPlanet, p_char_name: charName }, () => {
+        st.created = true; st.planet = selectedPlanet; st.charName = charName; return { ok: true };
       });
-      if (res.ok) {
-        st.created = true;
-        const d = getDerivedStats();
-        hp = d.maxHp; ki = d.maxKi;
-        closeModal();
-        spawnMobs();
-        updateTutorialBanner();
-        syncHud();
-      }
+      if (res.ok) { st.created = true; const d = getDerivedStats(); hp = d.maxHp; ki = d.maxKi; closeModal(); spawnMobs(); updateTutorialBanner(); syncHud(); }
     };
   }
 
   document.getElementById("btnMap").onclick = () => {
-    openModal("Bản Đồ Vũ Trụ (6 Khu Vực)", `
-      <div class="grid-2">
-        ${MAPS.map((m) => {
-          const locked = st.sm < m.reqSm;
-          return `<div class="item-card" style="border-color:${m.id === st.mapId ? "#38bdf8" : "#1e293b"}">
-            <div style="font-weight:700;color:${locked ? "#64748b" : "#f8fafc"}">${m.id + 1}. ${m.name}</div>
-            <div style="font-size:10px;color:#94a3b8;margin:3px 0">${m.mobName} • TN: ${SimPcKit.fmtNum(m.mobTn)} ${m.hasBoss ? "• 👑 BOSS" : ""}</div>
-            <button data-map="${m.id}" class="btn ${m.id === st.mapId ? "btn-blue" : locked ? "" : "btn-green"}" style="width:100%">
-              ${m.id === st.mapId ? "Đang ở đây" : locked ? `Cần ${SimPcKit.fmtNum(m.reqSm)} SM` : "Dịch chuyển"}
-            </button>
-          </div>`;
-        }).join("")}
-      </div>
-    `);
-    modalBody.querySelectorAll("[data-map]").forEach((b) => {
-      b.onclick = () => { closeModal(); switchMap(Number(b.dataset.map)); };
-    });
+    openModal("Bản Đồ Vũ Trụ (6 Khu Vực)", `<div class="grid-2">${MAPS.map((m) => {
+      const locked = st.sm < m.reqSm;
+      return `<div class="item-card" style="border-color:${m.id === st.mapId ? "#38bdf8" : "#1e293b"}"><div style="font-weight:700;color:${locked ? "#64748b" : "#f8fafc"}">${m.id + 1}. ${m.name}</div><div style="font-size:10px;color:#94a3b8;margin:3px 0">${m.mobName} • TN: ${SimPcKit.fmtNum(m.mobTn)}</div><button data-map="${m.id}" class="btn ${m.id === st.mapId ? "btn-blue" : locked ? "" : "btn-green"}" style="width:100%">${m.id === st.mapId ? "Đang ở đây" : locked ? `Cần ${SimPcKit.fmtNum(m.reqSm)} SM` : "Dịch chuyển"}</button></div>`;
+    }).join("")}</div>`);
+    modalBody.querySelectorAll("[data-map]").forEach((b) => { b.onclick = () => { closeModal(); switchMap(Number(b.dataset.map)); }; });
   };
 
   function openCharModal() {
-    const d = getDerivedStats();
-    const hpCost = Math.floor(st.baseHp * 1.2);
-    const kiCost = Math.floor(st.baseKi * 1.2);
-    const atkCost = Math.floor(st.baseAtk * 18);
-    const defCost = Math.floor(500 + st.baseDef * 90);
-    const critCost = Math.floor(1500 + st.critChance * 900);
-    const starCost = 600 + st.stars * 900;
-
-    openModal(`Chỉ Số Chiến Binh (${st.charName})`, `
+    const d = getDerivedStats(), starCost = 600 + st.stars * 900;
+    openModal(`Chỉ Số (${st.charName})`, `
       <div class="item-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
-        <div>
-          <b>HP:</b> ${SimPcKit.fmtNum(d.maxHp)} | <b>KI:</b> ${SimPcKit.fmtNum(d.maxKi)} | <b>SĐ:</b> ${SimPcKit.fmtNum(d.atk)} | <b>Giáp:</b> ${SimPcKit.fmtNum(d.def)} | <b>Chí mạng:</b> ${d.crit}%<br>
-          <span style="color:#38bdf8">Tiềm Năng hiện có: <b>${SimPcKit.fmtNum(st.tn)}</b> • Hệ số TN: x${d.tnsmMult.toFixed(2)}</span>
-        </div>
-        <button id="btnDsStarUp" class="btn btn-amber">★ Cường hóa (${st.stars}★ → ${st.stars + 1}★ | ${SimPcKit.fmtNum(starCost)}V)</button>
+        <div><b>HP:</b> ${SimPcKit.fmtNum(d.maxHp)} | <b>KI:</b> ${SimPcKit.fmtNum(d.maxKi)} | <b>SĐ:</b> ${SimPcKit.fmtNum(d.atk)} | <b>Giáp:</b> ${SimPcKit.fmtNum(d.def)}<br><span style="color:#38bdf8">TN: <b>${SimPcKit.fmtNum(st.tn)}</b> • x${d.tnsmMult.toFixed(2)}</span></div>
+        <button id="btnDsStarUp" class="btn btn-amber">★ Cường hóa (${st.stars}★ | ${SimPcKit.fmtNum(starCost)}V)</button>
       </div>
-      <div class="grid-2">
-        ${[
-          { k: "hp", n: "Tăng Máu Gốc (+40 HP)", c: hpCost },
-          { k: "ki", n: "Tăng KI Gốc (+35 KI)", c: kiCost },
-          { k: "atk", n: "Tăng Sức Đánh (+5 ATK)", c: atkCost },
-          { k: "def", n: "Tăng Giáp (+3 DEF)", c: defCost },
-          { k: "crit", n: "Tăng Chí Mạng (+1%, tối đa 65%)", c: critCost }
-        ].map((r) => `
-          <div class="item-card">
-            <div style="font-weight:700">${r.n}</div>
-            <div style="font-size:10px;color:#94a3b8;margin:2px 0">Tốn ~${SimPcKit.fmtNum(r.c)} TN / lần</div>
-            <div style="display:flex;gap:4px">
-              <button data-stat="${r.k}" data-cnt="1" class="btn btn-blue" style="flex:1">+1</button>
-              <button data-stat="${r.k}" data-cnt="10" class="btn btn-green" style="flex:1">+10</button>
-            </div>
-          </div>
-        `).join("")}
-      </div>
+      <div class="grid-2">${[
+        { k: "hp", n: "+40 HP Gốc", c: Math.floor(st.baseHp * 1.2) },
+        { k: "ki", n: "+35 KI Gốc", c: Math.floor(st.baseKi * 1.2) },
+        { k: "atk", n: "+5 Sức Đánh", c: Math.floor(st.baseAtk * 18) },
+        { k: "def", n: "+3 Giáp", c: Math.floor(500 + st.baseDef * 90) },
+        { k: "crit", n: "+1% Chí mạng", c: Math.floor(1500 + st.critChance * 900) }
+      ].map((r) => `<div class="item-card"><b>${r.n}</b><div style="font-size:10px;color:#94a3b8;margin:2px 0">~${SimPcKit.fmtNum(r.c)} TN</div><div style="display:flex;gap:4px"><button data-stat="${r.k}" data-cnt="1" class="btn btn-blue" style="flex:1">+1</button><button data-stat="${r.k}" data-cnt="10" class="btn btn-green" style="flex:1">+10</button></div></div>`).join("")}</div>
     `);
     modalBody.querySelectorAll("[data-stat]").forEach((btn) => {
       btn.onclick = async () => {
-        const stat = btn.dataset.stat;
-        const cnt = Number(btn.dataset.cnt);
-        const res = await runEconomyRpc("rpc_ds_spend_tn", {
-          p_stat: stat, p_count: cnt, p_operation_id: SimPcKit.uuid()
-        }, () => {
+        const stat = btn.dataset.stat, cnt = Number(btn.dataset.cnt);
+        const res = await runEconomyRpc("rpc_ds_spend_tn", { p_stat: stat, p_count: cnt, p_operation_id: SimPcKit.uuid() }, () => {
           for (let i = 0; i < cnt; i++) {
-            let cost = stat === "hp" ? Math.floor(st.baseHp * 1.2) : stat === "ki" ? Math.floor(st.baseKi * 1.2) : stat === "atk" ? Math.floor(st.baseAtk * 18) : stat === "def" ? Math.floor(500 + st.baseDef * 90) : Math.floor(1500 + st.critChance * 900);
+            const cost = stat === "hp" ? Math.floor(st.baseHp * 1.2) : stat === "ki" ? Math.floor(st.baseKi * 1.2) : stat === "atk" ? Math.floor(st.baseAtk * 18) : stat === "def" ? Math.floor(500 + st.baseDef * 90) : Math.floor(1500 + st.critChance * 900);
             if (st.tn < cost || (stat === "crit" && st.critChance >= 65)) break;
             st.tn -= cost;
-            if (stat === "hp") st.baseHp += 40;
-            else if (stat === "ki") st.baseKi += 35;
-            else if (stat === "atk") st.baseAtk += 5;
-            else if (stat === "def") st.baseDef += 3;
-            else st.critChance += 1;
+            if (stat === "hp") st.baseHp += 40; else if (stat === "ki") st.baseKi += 35; else if (stat === "atk") st.baseAtk += 5; else if (stat === "def") st.baseDef += 3; else st.critChance++;
           }
           return { ok: true };
         });
-        if (res.ok) {
-          if (st.tutorialStep === 1) { st.tutorialStep = 2; updateTutorialBanner(); }
-          SimPcKit.sfx.coin();
-          openCharModal();
-        }
+        if (res.ok) { if (st.tutorialStep === 1) { st.tutorialStep = 2; updateTutorialBanner(); } SimPcKit.sfx.coin(); openCharModal(); }
       };
     });
     modalBody.querySelector("#btnDsStarUp").onclick = async () => {
       const res = await runEconomyRpc("rpc_ds_upgrade_star", { p_operation_id: SimPcKit.uuid() }, () => {
-        if (st.gold < starCost || st.stars >= 7) return { ok: false };
-        st.gold -= starCost;
-        if (Math.random() * 100 < Math.max(25, 92 - st.stars * 10)) { st.stars++; showToast(`★ Cường hóa thành công lên ${st.stars}★!`); }
-        else showToast("💨 Cường hóa trượt!");
+        if (st.gold < starCost || st.stars >= 7) return { ok: false }; st.gold -= starCost;
+        if (Math.random() * 100 < Math.max(25, 92 - st.stars * 10)) { st.stars++; showToast(`★ Thành công ${st.stars}★!`); } else showToast("💨 Trượt!");
         return { ok: true };
       });
       if (res.ok) openCharModal();
@@ -609,35 +469,21 @@
   document.getElementById("btnChar").onclick = openCharModal;
 
   function openBagModal() {
-    openModal("Túi Đồ & Trang Bị Đang Mặc", `
-      <div class="grid-2" style="margin-bottom:8px">
-        ${["ao", "gang", "rada", "ct"].map((slot) => {
-          const cur = SHOP_ITEMS.find((x) => x.id === st.gear[slot]);
-          return `<div class="item-card"><b>Slot ${slot.toUpperCase()}:</b> ${cur ? cur.name : "<span style='color:#64748b'>Trống</span>"}</div>`;
-        }).join("")}
-      </div>
-      <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">Vật phẩm sở hữu (${st.owned.length}):</div>
-      <div class="grid-2">
-        ${st.owned.length ? st.owned.map((id) => {
-          const it = SHOP_ITEMS.find((x) => x.id === id);
-          if (!it) return "";
-          const eq = st.gear[it.slot] === it.id;
-          return `<div class="item-card">
-            <b>${it.name}</b>
-            <div style="font-size:10px;color:#94a3b8">+${it.hp}HP +${it.atk}ATK ${it.mult > 1 ? `x${it.mult}TN` : ""}</div>
-            <button data-eq="${it.id}" class="btn ${eq ? "btn-green" : "btn-blue"}" style="width:100%;margin-top:4px">${eq ? "✓ Đang mặc" : "Trang bị"}</button>
-          </div>`;
-        }).join("") : "<div style='color:#64748b;font-size:12px'>Chưa có trang bị nào. Hãy ghé Cửa Hàng!</div>"}
-      </div>
+    openModal("Túi Đồ & Trang Bị", `
+      <div class="grid-2" style="margin-bottom:8px">${["ao", "gang", "rada", "ct"].map((slot) => {
+        const cur = SHOP_ITEMS.find((x) => x.id === st.gear[slot]);
+        return `<div class="item-card"><b>${slot.toUpperCase()}:</b> ${cur ? cur.name : "<span style='color:#64748b'>Trống</span>"}</div>`;
+      }).join("")}</div>
+      <div class="grid-2">${st.owned.map((id) => {
+        const it = SHOP_ITEMS.find((x) => x.id === id); if (!it) return "";
+        const eq = st.gear[it.slot] === it.id;
+        return `<div class="item-card"><b>${it.name}</b><button data-eq="${it.id}" class="btn ${eq ? "btn-green" : "btn-blue"}" style="width:100%;margin-top:4px">${eq ? "✓ Đang mặc" : "Mặc"}</button></div>`;
+      }).join("")}</div>
     `);
     modalBody.querySelectorAll("[data-eq]").forEach((b) => {
       b.onclick = async () => {
-        const id = b.dataset.eq;
-        const it = SHOP_ITEMS.find((x) => x.id === id);
-        await runEconomyRpc("rpc_ds_equip_item", { p_item_id: id }, () => {
-          if (it) st.gear[it.slot] = it.id;
-          return { ok: true };
-        });
+        const id = b.dataset.eq, it = SHOP_ITEMS.find((x) => x.id === id);
+        await runEconomyRpc("rpc_ds_equip_item", { p_item_id: id }, () => { if (it) st.gear[it.slot] = it.id; return { ok: true }; });
         openBagModal();
       };
     });
@@ -645,110 +491,62 @@
   document.getElementById("btnBag").onclick = openBagModal;
 
   function openShopModal() {
-    openModal("Cửa Hàng Santa & Bùa Phép", `
+    openModal("Cửa Hàng Santa & Đệ Tử", `
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <button id="btnBuyBuff" class="btn btn-amber">⚡ Bùa x2 TN (5 phút) - 10 Ngọc</button>
+        <button id="btnBuyBuff" class="btn btn-amber">⚡ Bùa x2 TN (5p) - 10 Ngọc</button>
         <button id="btnUnlockDisciple" class="btn btn-blue" ${st.hasDisciple ? "disabled" : ""}>${st.hasDisciple ? "✓ Đã có Đệ Tử" : "🤝 Tuyển Đệ Tử - 30 Ngọc"}</button>
       </div>
-      <div class="grid-2">
-        ${SHOP_ITEMS.map((it) => {
-          const own = st.owned.includes(it.id);
-          return `<div class="item-card">
-            <div style="font-weight:700">${it.name}</div>
-            <div style="font-size:10px;color:#94a3b8;margin:2px 0">+${it.hp} HP | +${it.atk} ATK | +${it.def} DEF ${it.mult > 1 ? `| x${it.mult} TN` : ""}</div>
-            <button data-buy="${it.id}" class="btn ${own ? "btn-green" : "btn-amber"}" style="width:100%" ${own ? "disabled" : ""}>
-              ${own ? "✓ Đã sở hữu" : `Mua ${SimPcKit.fmtNum(it.price)} ${it.currency === "GEM" ? "Ngọc" : "Vàng"}`}
-            </button>
-          </div>`;
-        }).join("")}
-      </div>
+      <div class="grid-2">${SHOP_ITEMS.map((it) => {
+        const own = st.owned.includes(it.id);
+        return `<div class="item-card"><b>${it.name}</b><div style="font-size:10px;color:#94a3b8">+${it.hp}HP +${it.atk}ATK ${it.mult > 1 ? `x${it.mult}TN` : ""}</div><button data-buy="${it.id}" class="btn ${own ? "btn-green" : "btn-amber"}" style="width:100%;margin-top:4px" ${own ? "disabled" : ""}>${own ? "✓ Đã có" : `${SimPcKit.fmtNum(it.price)} ${it.currency}`}</button></div>`;
+      }).join("")}</div>
     `);
     modalBody.querySelector("#btnBuyBuff").onclick = async () => {
       const res = await runEconomyRpc("rpc_ds_buy_buff", { p_operation_id: SimPcKit.uuid() }, () => {
-        if (st.gem < 10) return { ok: false };
-        st.gem -= 10; st.x2BuffUntil = Math.max(Date.now(), st.x2BuffUntil) + 300000;
-        return { ok: true };
+        if (st.gem < 10) return { ok: false }; st.gem -= 10; st.x2BuffUntil = Math.max(Date.now(), st.x2BuffUntil) + 300000; return { ok: true };
       });
-      if (res.ok) { showToast("⚡ Bùa x2 TN đã kích hoạt trong 5 phút!"); openShopModal(); }
+      if (res.ok) { showToast("⚡ Bùa x2 TN đã kích hoạt!"); openShopModal(); }
     };
     modalBody.querySelector("#btnUnlockDisciple").onclick = async () => {
       const res = await runEconomyRpc("rpc_ds_unlock_disciple", { p_operation_id: SimPcKit.uuid() }, () => {
-        if (st.gem < 30 || st.hasDisciple) return { ok: false };
-        st.gem -= 30; st.hasDisciple = true; return { ok: true };
+        if (st.gem < 30 || st.hasDisciple) return { ok: false }; st.gem -= 30; st.hasDisciple = true; return { ok: true };
       });
-      if (res.ok) { showToast("🤝 Đã chiêu mộ Đệ Tử chiến đấu!"); openShopModal(); }
+      if (res.ok) { showToast("🤝 Đã nhận Đệ Tử đi theo!"); openShopModal(); }
     };
     modalBody.querySelectorAll("[data-buy]").forEach((b) => {
       b.onclick = async () => {
-        const id = b.dataset.buy;
-        const it = SHOP_ITEMS.find((x) => x.id === id);
+        const id = b.dataset.buy, it = SHOP_ITEMS.find((x) => x.id === id);
         const res = await runEconomyRpc("rpc_ds_buy_item", { p_item_id: id, p_operation_id: SimPcKit.uuid() }, () => {
           if (it.currency === "GEM" && st.gem < it.price) return { ok: false };
           if (it.currency === "GOLD" && st.gold < it.price) return { ok: false };
           if (it.currency === "GEM") st.gem -= it.price; else st.gold -= it.price;
-          if (!st.owned.includes(id)) st.owned.push(id);
-          st.gear[it.slot] = id;
-          return { ok: true };
+          if (!st.owned.includes(id)) st.owned.push(id); st.gear[it.slot] = id; return { ok: true };
         });
-        if (res.ok) {
-          if (st.tutorialStep === 1) { st.tutorialStep = 2; updateTutorialBanner(); }
-          SimPcKit.sfx.coin();
-          showToast(`Đã mua & trang bị ${it.name}!`);
-          openShopModal();
-        }
+        if (res.ok) { if (st.tutorialStep === 1) { st.tutorialStep = 2; updateTutorialBanner(); } SimPcKit.sfx.coin(); openShopModal(); }
       };
     });
   }
   document.getElementById("btnShop").onclick = openShopModal;
 
   document.getElementById("btnQuest").onclick = () => {
-    openModal("Bảng Nhiệm Vụ • Quy Lão & Trưởng Lão", `
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${QUESTS.map((q, idx) => {
-          const done = idx < st.questIndex;
-          const active = idx === st.questIndex;
-          const okKills = !q.targetKills || st.killsTotal >= q.targetKills;
-          const okBoss = !q.targetBoss || st.bossKillsTotal >= q.targetBoss;
-          const okSm = !q.minSm || st.sm >= q.minSm;
-          const ready = active && okKills && okBoss && okSm;
-          return `<div class="item-card" style="border-color:${ready ? "#10b981" : active ? "#38bdf8" : "#1e293b"}">
-            <div style="font-weight:700">${idx + 1}. ${q.title} ${done ? "✅" : active ? "🔥" : "🔒"}</div>
-            <div style="font-size:11px;color:#94a3b8;margin:2px 0">${q.desc}</div>
-            <div style="font-size:10px;color:#fbbf24">Thưởng: ${SimPcKit.fmtNum(q.rewardGold)} Vàng + ${q.rewardGem} Ngọc</div>
-            ${ready ? `<button data-claim-q="${idx}" class="btn btn-green" style="margin-top:4px">Nhận thưởng (Offline/Bonus)</button>` : ""}
-          </div>`;
-        }).join("")}
-      </div>
-    `);
+    openModal("Nhiệm Vụ Trưởng Lão", `<div style="display:flex;flex-direction:column;gap:8px">${QUESTS.map((q, idx) => {
+      const done = idx < st.questIndex, active = idx === st.questIndex;
+      const ready = active && (!q.targetKills || st.killsTotal >= q.targetKills) && (!q.targetBoss || st.bossKillsTotal >= q.targetBoss) && (!q.minSm || st.sm >= q.minSm);
+      return `<div class="item-card" style="border-color:${ready ? "#10b981" : active ? "#38bdf8" : "#1e293b"}"><b>${idx + 1}. ${q.title} ${done ? "✅" : active ? "🔥" : "🔒"}</b><div style="font-size:11px;color:#94a3b8">${q.desc}</div>${ready ? `<button data-claim-q="${idx}" class="btn btn-green" style="margin-top:4px">Nhận thưởng</button>` : ""}</div>`;
+    }).join("")}</div>`);
     modalBody.querySelectorAll("[data-claim-q]").forEach((b) => {
-      b.onclick = () => {
-        const q = QUESTS[st.questIndex];
-        if (!q) return;
-        st.gold += q.rewardGold;
-        st.gem += q.rewardGem;
-        st.questIndex++;
-        saveLocalOnly();
-        syncHud();
-        showToast(`🎉 Hoàn thành ${q.title}!`);
-        document.getElementById("btnQuest").click();
-      };
+      b.onclick = () => { const q = QUESTS[st.questIndex]; if (!q) return; st.gold += q.rewardGold; st.gem += q.rewardGem; st.questIndex++; saveLocalOnly(); syncHud(); document.getElementById("btnQuest").click(); };
     });
   };
 
   document.getElementById("btnWish").onclick = () => {
     const canWish = st.dragonBalls.every((c) => c >= 1);
-    openModal("Triệu Hồi Rồng Thần (7 Viên 1★-7★)", `
-      <div class="item-card" style="margin-bottom:8px">
-        Tình trạng Ngọc: ${st.dragonBalls.map((c, i) => `${i + 1}★(${c})`).join(" • ")}
-      </div>
-      <div class="grid-2">
-        ${[
-          { w: "tnsm", t: "🔥 +500K Sức Mạnh & Tiềm Năng" },
-          { w: "gem", t: "💎 +120 Ngọc Rồng" },
-          { w: "disciple", t: "🤝 Mở khóa & +150K SM Đệ Tử" },
-          { w: "atk", t: "⚔️ +35% Sức Đánh Gốc +150" }
-        ].map((o) => `<button data-wish="${o.w}" class="btn ${canWish ? "btn-amber" : ""}" style="padding:10px" ${canWish ? "" : "disabled"}>${o.t}</button>`).join("")}
-      </div>
+    openModal("Triệu Hồi Rồng Thần (7 Ngọc Rồng)", `
+      <div class="item-card" style="margin-bottom:8px">${st.dragonBalls.map((c, i) => `${i + 1}★(${c})`).join(" • ")}</div>
+      <div class="grid-2">${[
+        { w: "tnsm", t: "🔥 +500K SM & TN" }, { w: "gem", t: "💎 +120 Ngọc" },
+        { w: "disciple", t: "🤝 Mở & +150K SM Đệ" }, { w: "atk", t: "⚔️ +35% ATK Gốc" }
+      ].map((o) => `<button data-wish="${o.w}" class="btn ${canWish ? "btn-amber" : ""}" style="padding:10px" ${canWish ? "" : "disabled"}>${o.t}</button>`).join("")}</div>
     `);
     modalBody.querySelectorAll("[data-wish]").forEach((b) => {
       b.onclick = async () => {
@@ -756,17 +554,11 @@
         const res = await runEconomyRpc("rpc_ds_summon_dragon", { p_wish_code: w, p_operation_id: SimPcKit.uuid() }, () => {
           if (!st.dragonBalls.every((c) => c >= 1)) return { ok: false };
           st.dragonBalls = st.dragonBalls.map((c) => c - 1);
-          if (w === "tnsm") { st.sm += 500000; st.tn += 500000; }
-          else if (w === "gem") st.gem += 120;
-          else if (w === "disciple") { st.hasDisciple = true; st.discipleSm += 150000; }
-          else st.baseAtk = Math.floor(st.baseAtk * 1.35 + 150);
+          if (w === "tnsm") { st.sm += 500000; st.tn += 500000; } else if (w === "gem") st.gem += 120;
+          else if (w === "disciple") { st.hasDisciple = true; st.discipleSm += 150000; } else st.baseAtk = Math.floor(st.baseAtk * 1.35 + 150);
           return { ok: true };
         });
-        if (res.ok) {
-          fx.shake(12, 0.45);
-          showToast("🐉 Rồng Thần đã ban điều ước tối thượng!");
-          closeModal();
-        }
+        if (res.ok) { fx.shake(12, 0.45); showToast("🐉 Rồng Thần đã ban điều ước!"); closeModal(); }
       };
     });
   };
@@ -781,16 +573,8 @@
   chargeBtn.onpointerdown = () => { charging = true; };
   chargeBtn.onpointerup = () => { charging = false; };
   chargeBtn.onpointercancel = () => { charging = false; };
-  document.getElementById("btnAuto").onclick = () => {
-    st.auto = !st.auto;
-    if (st.auto && st.tutorialStep === 2) { st.tutorialStep = 3; updateTutorialBanner(); }
-    queueCloudSnapshot(false);
-    syncHud();
-  };
-  document.getElementById("btnAudio").onclick = (e) => {
-    SimPcKit.setMuted(!SimPcKit.isMuted());
-    e.currentTarget.textContent = SimPcKit.isMuted() ? "🔇" : "🔊";
-  };
+  document.getElementById("btnAuto").onclick = () => { st.auto = !st.auto; queueCloudSnapshot(false); syncHud(); };
+  document.getElementById("btnAudio").onclick = (e) => { SimPcKit.setMuted(!SimPcKit.isMuted()); e.currentTarget.textContent = SimPcKit.isMuted() ? "🔇" : "🔊"; };
 
   window.addEventListener("keydown", (e) => {
     if (!st.created || modalOpen) return;
@@ -802,26 +586,25 @@
     if (e.code === "KeyR" || e.code === "Digit5") charging = true;
     if (e.code === "KeyQ") document.getElementById("btnAuto").click();
   });
-  window.addEventListener("keyup", (e) => {
-    if (e.code === "KeyR" || e.code === "Digit5") charging = false;
-  });
+  window.addEventListener("keyup", (e) => { if (e.code === "KeyR" || e.code === "Digit5") charging = false; });
+  window.addEventListener("simpc-focus-changed", (e) => { lowPerf = !!(e.detail && e.detail.focused === false); });
 
-  window.addEventListener("simpc-focus-changed", (e) => {
-    lowPerf = !!(e.detail && e.detail.focused === false);
-  });
-
-  // --- Render Helpers with AI Sprites ---
   function drawSprite(img, x, y, w, h, facing, bob = 0) {
     ctx.save();
     ctx.translate(x, y + bob);
     if (facing < 0) ctx.scale(-1, 1);
-    if (img && img.complete && img.naturalWidth > 0) {
-      ctx.drawImage(img, -w / 2, -h, w, h);
-    } else {
-      ctx.fillStyle = "#f97316";
-      ctx.fillRect(-w / 3, -h, (w * 2) / 3, h);
-    }
+    if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, -w / 2, -h, w, h);
+    else { ctx.fillStyle = "#f97316"; ctx.fillRect(-w / 3, -h, (w * 2) / 3, h); }
     ctx.restore();
+  }
+
+  function drawNameplate(x, y, label, color = "#facc15") {
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.strokeStyle = "#000"; ctx.lineWidth = 3;
+    ctx.strokeText(label, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(label, x, y);
   }
 
   const canvasMetric = SimPcKit.setupCanvas(canvas);
@@ -834,12 +617,10 @@
     lastTs = now;
     if (lowPerf && (++frameSkip % 3 !== 0)) return;
 
-    const vw = canvasMetric.w;
-    const vh = canvasMetric.h;
+    const vw = canvasMetric.w, vh = canvasMetric.h;
     ctx.setTransform(canvasMetric.dpr, 0, 0, canvasMetric.dpr, 0, 0);
     const m = MAPS[st.mapId];
 
-    // Update Tree Beans locally every 12s
     if (Date.now() - st.lastBeanAt >= 12000 && st.treeBeans < 10) {
       st.treeBeans++; st.lastBeanAt = Date.now();
     }
@@ -852,45 +633,27 @@
 
       const ax = input.axis();
       let moveX = ax.x;
-      let wantFlyUp = ax.y < -0.45 || input.keys["Space"];
+      const wantFlyUp = ax.y < -0.45 || input.keys["Space"];
 
       if (st.auto && !modalOpen && Math.abs(moveX) < 0.1) {
         const alive = mobs.filter((x) => x.respawn <= 0).sort((a, b) => Math.abs(a.x - st.x) - Math.abs(b.x - st.x))[0];
         if (alive) {
           const dx = alive.x - st.x;
           if (Math.abs(dx) > 54) moveX = Math.sign(dx);
-          else {
-            st.facing = Math.sign(dx) || 1;
-            if (ki > d.maxKi * 0.25 && cd.blast <= 0) attackBlast(false);
-            else attackPunch();
-          }
+          else { st.facing = Math.sign(dx) || 1; if (ki > d.maxKi * 0.25 && cd.blast <= 0) attackBlast(false); else attackPunch(); }
         }
         if (hp < d.maxHp * 0.3 && st.beans > 0) useBean();
       }
 
-      if (Math.abs(moveX) > 0.05) {
-        st.x = Math.max(28, Math.min(WORLD_W - 28, st.x + moveX * 260 * dt));
-        st.facing = Math.sign(moveX);
-      }
+      if (Math.abs(moveX) > 0.05) { st.x = Math.max(28, Math.min(WORLD_W - 28, st.x + moveX * 260 * dt)); st.facing = Math.sign(moveX); }
+      if (charging) { hp = Math.min(d.maxHp, hp + d.maxHp * 0.18 * dt); ki = Math.min(d.maxKi, ki + d.maxKi * 0.3 * dt); fx.burst(st.x, st.y - 26, "#facc15", 1, 60, 3); }
+      else ki = Math.min(d.maxKi, ki + d.maxKi * 0.025 * dt);
 
-      if (charging) {
-        hp = Math.min(d.maxHp, hp + d.maxHp * 0.18 * dt);
-        ki = Math.min(d.maxKi, ki + d.maxKi * 0.3 * dt);
-        fx.burst(st.x, st.y - 26, "#facc15", 1, 60, 3);
-      } else {
-        ki = Math.min(d.maxKi, ki + d.maxKi * 0.025 * dt);
-      }
-
-      if (wantFlyUp && ki > 4) {
-        st.vy = Math.max(-280, st.vy - 920 * dt);
-        ki = Math.max(0, ki - 5 * dt);
-      } else {
-        st.vy += 880 * dt;
-      }
+      if (wantFlyUp && ki > 4) { st.vy = Math.max(-280, st.vy - 920 * dt); ki = Math.max(0, ki - 5 * dt); }
+      else st.vy += 880 * dt;
       st.y = Math.max(70, Math.min(GROUND_Y, st.y + st.vy * dt));
       if (st.y >= GROUND_Y) st.vy = 0;
 
-      // Update mobs & blasts
       for (const mob of mobs) {
         if (mob.respawn > 0) { mob.respawn -= dt; if (mob.respawn <= 0) mob.hp = mob.maxHp; continue; }
         mob.hitFlash = Math.max(0, mob.hitFlash - dt);
@@ -904,129 +667,115 @@
             const taken = Math.max(1, mob.atk - Math.floor(d.def * 0.7));
             hp -= taken;
             fx.floatText(st.x, st.y - 68, `-${SimPcKit.fmtNum(taken)}`, "#f87171", 12);
-            if (hp <= 0) {
-              hp = d.maxHp; ki = d.maxKi;
-              st.x = 180; st.mapId = 0; spawnMobs();
-              showToast("💫 Kiệt sức! Hồi sinh tại Làng Aru!");
-              queueCloudSnapshot(true);
-            }
+            if (hp <= 0) { hp = d.maxHp; ki = d.maxKi; st.x = 180; st.mapId = 0; spawnMobs(); showToast("💫 Kiệt sức! Hồi sinh tại Làng Aru!"); queueCloudSnapshot(true); }
           }
         }
       }
 
       for (let i = blasts.length - 1; i >= 0; i--) {
-        const b = blasts[i];
-        b.x += b.vx * dt; b.life -= dt;
+        const b = blasts[i]; b.x += b.vx * dt; b.life -= dt;
         let hit = false;
         for (const mob of mobs) {
           if (mob.respawn > 0) continue;
           if (Math.hypot(mob.x - b.x, (mob.y - 32) - b.y) < b.r + (mob.isBoss ? 44 : 28)) {
             const isCrit = Math.random() * 100 < d.crit;
-            dealDamage(mob, Math.floor(b.dmg * (isCrit ? 1.85 : 1)), isCrit);
-            hit = true;
-            break;
+            dealDamage(mob, Math.floor(b.dmg * (isCrit ? 1.85 : 1)), isCrit); hit = true; break;
           }
         }
         if (hit || b.life <= 0) blasts.splice(i, 1);
       }
 
-      if (Date.now() - lastSnapQueuedMs >= 15000) {
-        lastSnapQueuedMs = Date.now();
-        queueCloudSnapshot(false);
-      }
+      if (Date.now() - lastSnapQueuedMs >= 15000) { lastSnapQueuedMs = Date.now(); queueCloudSnapshot(false); }
       if (Math.random() < 0.25) syncHud();
     }
 
     fx.update(dt);
 
-    // Draw World
-    const grad = ctx.createLinearGradient(0, 0, 0, vh);
-    grad.addColorStop(0, m.bgTop);
-    grad.addColorStop(1, m.bgBot);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, vw, vh);
-
+    // Draw Rich Illustrated Namek/Earth World Background
     const camX = Math.max(0, Math.min(WORLD_W - vw, st.x - vw * 0.42));
     const sh = fx.shakeOffset();
+
+    const bg = SPRITES.bg_namek;
+    if (bg && bg.complete && bg.naturalWidth > 0) {
+      const tileW = Math.max(vw, vh * (bg.naturalWidth / bg.naturalHeight));
+      const parallaxX = -((camX * 0.55) % tileW);
+      ctx.drawImage(bg, parallaxX + sh.x * 0.4, 0, tileW, vh);
+      ctx.drawImage(bg, parallaxX + tileW + sh.x * 0.4, 0, tileW, vh);
+    } else {
+      ctx.fillStyle = "#0ea5e9"; ctx.fillRect(0, 0, vw, vh);
+    }
+    if (m.tint) { ctx.fillStyle = m.tint; ctx.fillRect(0, 0, vw, vh); }
+
     ctx.save();
-    ctx.translate(-camX + sh.x, vh - GROUND_Y - 56 + sh.y);
+    ctx.translate(-camX + sh.x, vh - GROUND_Y - 58 + sh.y);
 
-    // Distant silhouette mountains
-    ctx.fillStyle = "rgba(0,0,0,0.22)";
-    for (let mx = 0; mx < WORLD_W; mx += 180) {
-      ctx.beginPath();
-      ctx.moveTo(mx, GROUND_Y);
-      ctx.lineTo(mx + 90, GROUND_Y - 115 - (mx % 50));
-      ctx.lineTo(mx + 200, GROUND_Y);
-      ctx.fill();
-    }
+    // Turquoise Namek Ground Ledge + Water Edge matching NRO screenshot
+    ctx.fillStyle = "#0d9488";
+    ctx.fillRect(0, GROUND_Y, WORLD_W, 8);
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(0, GROUND_Y + 8, WORLD_W, 140);
+    ctx.fillStyle = "rgba(16,185,129,0.5)";
+    ctx.fillRect(0, GROUND_Y + 34, WORLD_W, 110);
 
-    // Ground platform
-    ctx.fillStyle = m.ground;
-    ctx.fillRect(0, GROUND_Y, WORLD_W, 180);
-    ctx.fillStyle = "rgba(255,255,255,0.18)";
-    ctx.fillRect(0, GROUND_Y, WORLD_W, 4);
-
-    // Cây Đậu Thần & NPC Quy Lão on Map 0
     if (st.mapId === 0) {
-      ctx.fillStyle = "#78350f";
-      ctx.fillRect(TREE_X - 8, GROUND_Y - 70, 16, 70);
-      ctx.fillStyle = "#22c55e";
-      ctx.beginPath(); ctx.arc(TREE_X, GROUND_Y - 82, 34, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fef08a";
-      ctx.font = "bold 11px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`Đậu Thần (${st.treeBeans}/10)`, TREE_X, GROUND_Y - 122);
+      // Đậu Thần Tree
+      ctx.fillStyle = "#78350f"; ctx.fillRect(TREE_X - 9, GROUND_Y - 78, 18, 78);
+      ctx.fillStyle = "#16a34a"; ctx.beginPath(); ctx.arc(TREE_X, GROUND_Y - 92, 36, 0, Math.PI * 2); ctx.fill();
+      drawNameplate(TREE_X, GROUND_Y - 134, `🌱 Đậu Thần (${st.treeBeans}/10)`, "#fde047");
 
-      ctx.fillStyle = "#f97316";
-      ctx.fillRect(NPC_X - 12, GROUND_Y - 46, 24, 46);
-      ctx.fillStyle = "#e2e8f0";
-      ctx.fillText("👴 Quy Lão [📜]", NPC_X, GROUND_Y - 56);
+      // NPC Trưởng Lão (White robe + green elder)
+      ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(NPC_X, GROUND_Y - 22, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#4ade80"; ctx.beginPath(); ctx.arc(NPC_X, GROUND_Y - 46, 14, 0, Math.PI * 2); ctx.fill();
+      drawNameplate(NPC_X, GROUND_Y - 68, "👴 Trưởng Lão", "#4ade80");
     }
 
-    // Draw Mobs
+    // Mobs
     for (const mob of mobs) {
       if (mob.respawn > 0) continue;
-      const w = mob.isBoss ? 104 : 64;
-      const h = mob.isBoss ? 104 : 64;
+      const w = mob.isBoss ? 108 : 66, h = mob.isBoss ? 108 : 66;
       ctx.fillStyle = "rgba(0,0,0,0.35)";
       ctx.beginPath(); ctx.ellipse(mob.x, mob.y + 2, w * 0.34, 7, 0, 0, Math.PI * 2); ctx.fill();
       if (mob.hitFlash > 0) ctx.filter = "brightness(1.8)";
       drawSprite(SPRITES[mob.spriteKey], mob.x, mob.y + 4, w, h, mob.facing, Math.sin(now * 0.006 + mob.homeX) * 2.5);
       ctx.filter = "none";
-
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(mob.x - 28, mob.y - h - 10, 56, 6);
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(mob.x - 28, mob.y - h - 10, 56, 6);
       ctx.fillStyle = mob.isBoss ? "#c084fc" : "#ef4444";
       ctx.fillRect(mob.x - 28, mob.y - h - 10, 56 * Math.max(0, mob.hp / mob.maxHp), 6);
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "10px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(mob.name, mob.x, mob.y - h - 16);
+      drawNameplate(mob.x, mob.y - h - 16, mob.name, mob.isBoss ? "#f59e0b" : "#f8fafc");
     }
 
-    // Draw Hero (with AI state sprite + SSJ Aura!)
+    // Disciple following behind Hero (just like "Đệ tử" in NRO!)
+    if (st.created && st.hasDisciple) {
+      const dxPos = st.x - st.facing * 52;
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath(); ctx.ellipse(dxPos, GROUND_Y + 2, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+      drawSprite(SPRITES.hero_run, dxPos, GROUND_Y + 3, 50, 50, st.facing, Math.sin(now * 0.01) * 2);
+      drawNameplate(dxPos, GROUND_Y - 54, "Đệ tử", "#38bdf8");
+    }
+
+    // Hero + Golden Super Saiyan Flame Aura
     if (st.created) {
       const flying = st.y < GROUND_Y - 8;
       const moving = Math.abs(input.axis().x) > 0.1 || st.auto;
       const attacking = now < attackAnimUntil;
       const hImg = attacking ? SPRITES.hero_blast : flying ? SPRITES.hero_fly : moving ? SPRITES.hero_run : SPRITES.hero_idle;
 
-      if (charging || st.sm >= 100000) {
+      if (charging || st.sm >= 15000) {
         ctx.save();
-        ctx.strokeStyle = charging ? "rgba(250,204,21,0.75)" : "rgba(56,189,248,0.45)";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(st.x, st.y - 34, 28 + Math.sin(now * 0.02) * 4, 42, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        const pulse = Math.sin(now * 0.025) * 5;
+        const ag = ctx.createRadialGradient(st.x, st.y - 34, 8, st.x, st.y - 34, 44 + pulse);
+        ag.addColorStop(0, "rgba(253,224,71,0.55)");
+        ag.addColorStop(1, "rgba(249,115,22,0)");
+        ctx.fillStyle = ag;
+        ctx.beginPath(); ctx.ellipse(st.x, st.y - 34, 34 + pulse, 46 + pulse, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
       ctx.fillStyle = "rgba(0,0,0,0.4)";
       ctx.beginPath(); ctx.ellipse(st.x, GROUND_Y + 2, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
-      drawSprite(hImg, st.x, st.y + 4, 68, 68, st.facing, Math.sin(now * 0.008) * 2);
+      drawSprite(hImg, st.x, st.y + 4, 70, 70, st.facing, Math.sin(now * 0.008) * 2);
+      drawNameplate(st.x, st.y - 72, st.charName, "#fde047");
     }
 
-    // Blasts
     for (const b of blasts) {
       ctx.fillStyle = b.color;
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
@@ -1036,30 +785,22 @@
     ctx.restore();
   }
 
-  // --- Bootstrap Cloud or Offline Session ---
   SimPcKit.cloud.initSessionOverlay({
     gameId: "dragonsoul",
-    gameTitle: "Dragon Soul",
+    gameTitle: "Dragon Soul • Ngọc Rồng",
     onCloudStateLoaded: (data) => {
-      st = makeDefaultChar();
-      applyCloudState(data);
-      gameReady = true;
-      if (!st.created) openCharacterCreatorModal();
-      else { spawnMobs(); syncHud(); }
+      st = makeDefaultChar(); applyCloudState(data); gameReady = true;
+      if (!st.created) openCharacterCreatorModal(); else { spawnMobs(); syncHud(); }
     },
     onPlayOffline: () => {
       const saved = SimPcKit.load("dragonsoul", null);
       st = Object.assign(makeDefaultChar(), saved || {});
       gameReady = true;
       if (!st.created) openCharacterCreatorModal();
-      else {
-        const d = getDerivedStats();
-        hp = d.maxHp; ki = d.maxKi;
-        spawnMobs(); syncHud(); updateTutorialBanner();
-      }
+      else { const d = getDerivedStats(); hp = d.maxHp; ki = d.maxKi; spawnMobs(); syncHud(); updateTutorialBanner(); }
     }
   });
 
-  window.addEventListener("beforeunload", () => { flushPendingRewards(true); queueCloudSnapshot(true); });
+  window.addEventListener("beforeunload", () => { flushPendingRewards(); queueCloudSnapshot(true); });
   requestAnimationFrame(loop);
 })();

@@ -3,70 +3,201 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>Grand Sea Adventure</title>
+  <title>Grand Sea 3D • Blox Fruits</title>
   <link rel="stylesheet" href="../common/simpc-game-kit.css" />
   <style>
-    .hud-stat { font-size: 11px; color: #cbd5e1; white-space: nowrap; }
-    .hud-stat b { color: #f8fafc; }
-    .beli-txt { color: #4ade80 !important; }
-    .fruit-badge {
-      display: inline-block; padding: 2px 6px; border-radius: 6px;
-      font-size: 10px; font-weight: 800; color: #0b1120;
+    #overlayCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 4;
+    }
+    #lookPad {
+      position: absolute; right: 0; top: 44px; bottom: 105px; left: 42%;
+      z-index: 5; touch-action: none;
+    }
+    .blox-top-right {
+      position: absolute; top: 8px; right: 8px;
+      display: flex; gap: 5px; align-items: center; flex-wrap: wrap;
+      z-index: 12;
+    }
+    .blox-top-left {
+      position: absolute; top: 8px; left: 8px;
+      display: flex; gap: 6px; align-items: center;
+      z-index: 12;
+    }
+    .blox-icon-btn {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(255,255,255,0.28);
+      color: #f8fafc; border-radius: 8px;
+      padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .blox-bottom-left {
+      position: absolute; left: 10px; bottom: 10px;
+      z-index: 12; display: flex; flex-direction: column; gap: 3px;
+      pointer-events: auto;
+    }
+    .blox-menu-btn {
+      background: #facc15; color: #1a1002; border: 2px solid #fef08a;
+      border-radius: 5px; font-weight: 900; font-size: 12px; padding: 3px 12px;
+      cursor: pointer; width: fit-content; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+    .blox-lv {
+      font-size: 13px; font-weight: 900; color: #ffffff;
+      text-shadow: 0 1px 3px #000, -1px -1px 0 #000, 1px -1px 0 #000;
+    }
+    .blox-xp-bar {
+      width: 136px; height: 7px; background: rgba(15,23,42,0.85);
+      border: 1px solid #000; border-radius: 3px; overflow: hidden;
+    }
+    .blox-xp-fill { height: 100%; background: linear-gradient(90deg, #ec4899, #c084fc); width: 0%; }
+    .blox-beli {
+      font-size: 16px; font-weight: 900; color: #4ade80;
+      text-shadow: 0 2px 3px #000, -1px -1px 0 #000;
+    }
+    .blox-frag {
+      font-size: 13px; font-weight: 800; color: #d8b4fe;
+      text-shadow: 0 1px 2px #000;
+    }
+    .blox-center-hud {
+      position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      z-index: 12; pointer-events: auto;
+    }
+    .safe-zone-tag {
+      font-size: 12px; font-weight: 800; color: #ffffff;
+      text-shadow: 0 1px 4px #000; display: flex; align-items: center; gap: 5px;
+    }
+    .blox-bars-row {
+      display: flex; gap: 6px;
+    }
+    .blox-stat-bar {
+      position: relative; width: 148px; height: 18px;
+      background: rgba(15, 23, 42, 0.85); border: 1.5px solid #0f172a;
+      border-radius: 4px; overflow: hidden;
+    }
+    .blox-stat-fill { height: 100%; transition: width 0.12s linear; }
+    .blox-stat-txt {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 10.5px; font-weight: 800; color: #ffffff; text-shadow: 0 1px 2px #000;
+    }
+    .blox-hotbar {
+      display: flex; gap: 4px;
+    }
+    .blox-slot {
+      width: 48px; height: 48px; background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(148,163,184,0.45); border-radius: 5px;
+      color: #f8fafc; font-size: 9.5px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; cursor: pointer;
+    }
+    .blox-slot.active {
+      border-color: #38bdf8; background: rgba(14, 165, 233, 0.28);
+      box-shadow: 0 0 8px rgba(56,189,248,0.65);
+    }
+    .blox-slot-num { position: absolute; top: 2px; left: 4px; font-size: 9px; color: #cbd5e1; }
+    .blox-mastery-box {
+      position: absolute; right: 10px; bottom: 10px;
+      width: 158px; background: rgba(15, 23, 42, 0.74);
+      border: 1.5px solid rgba(148,163,184,0.35); border-radius: 7px;
+      padding: 6px 8px; z-index: 12; pointer-events: auto;
+    }
+    .blox-skill-pill {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(30, 41, 59, 0.85); border: 1px solid #475569;
+      border-radius: 4px; padding: 3px 6px; margin-top: 4px;
+      font-size: 10.5px; font-weight: 700; cursor: pointer; color: #f8fafc;
+    }
+    .blox-touch-actions {
+      position: absolute; right: 12px; bottom: 108px;
+      display: grid; grid-template-columns: repeat(2, 44px); gap: 6px;
+      z-index: 12;
+    }
+    .blox-circle-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.56); border: 1.5px solid rgba(255,255,255,0.45);
+      color: #f8fafc; font-size: 9.5px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      cursor: pointer;
+    }
+    .blox-circle-btn:active { transform: scale(0.92); background: rgba(56,189,248,0.45); }
+    .touch-pad { bottom: 108px !important; left: 12px !important; width: 78px !important; height: 78px !important; }
+    @media (max-width: 680px) {
+      .blox-stat-bar { width: 104px; height: 15px; }
+      .blox-slot { width: 38px; height: 38px; font-size: 8.5px; }
+      .blox-mastery-box { width: 122px; padding: 4px 6px; }
+      .blox-beli { font-size: 13px; }
+      .blox-xp-bar { width: 100px; }
     }
   </style>
 </head>
 <body>
 <div id="gameRoot">
   <canvas id="gameCanvas"></canvas>
+  <canvas id="overlayCanvas"></canvas>
+  <div id="lookPad" title="Kéo để xoay góc nhìn 3D 360°"></div>
 
-  <div class="hud-top">
-    <div class="hud-card" style="min-width:175px">
-      <div class="hud-row" style="justify-content:space-between;margin-bottom:3px">
-        <span style="font-size:11.5px;font-weight:800;color:#38bdf8" id="hudTitle">Hải Tặc Lv.1</span>
-        <span data-cloud-badge class="cloud-pill">Đang tải...</span>
-      </div>
-      <div class="hud-row" style="margin-bottom:3px">
-        <span class="hud-stat" style="width:18px;color:#ef4444;font-weight:700">HP</span>
-        <div class="bar-wrap"><div id="hpFill" class="bar-fill" style="background:linear-gradient(90deg,#dc2626,#f87171);width:100%"></div></div>
-        <span class="hud-stat" id="hpText">100/100</span>
-      </div>
-      <div class="hud-row" style="margin-bottom:3px">
-        <span class="hud-stat" style="width:18px;color:#f59e0b;font-weight:700">XP</span>
-        <div class="bar-wrap"><div id="xpFill" class="bar-fill" style="background:linear-gradient(90deg,#d97706,#facc15);width:0%"></div></div>
-        <span class="hud-stat" id="xpText">0/100</span>
-      </div>
-      <div class="hud-row">
-        <span class="hud-stat">Beli: <b id="beliText" class="beli-txt">500</b></span>
-        <span class="hud-stat">Điểm: <b id="ptsText" style="color:#fbbf24">3</b></span>
-        <span id="fruitPill" class="fruit-badge" style="background:#f97316">Trái Lửa</span>
-      </div>
-      <div class="hud-row" style="margin-top:3px">
-        <span class="hud-stat" id="questHud" style="color:#a5f3fc">📜 Chưa nhận nhiệm vụ</span>
-      </div>
-    </div>
-
-    <div class="hud-card">
-      <div class="hud-row">
-        <button id="btnStats" class="btn btn-amber">⚡ Cộng Điểm (<span id="ptsDot">3</span>)</button>
-        <button id="btnFruit" class="btn btn-blue">🍎 Random Trái</button>
-        <button id="btnSword" class="btn">⚔️ Kiếm & Tàu</button>
-        <button id="btnQuest" class="btn btn-green">📜 Nhiệm Vụ</button>
-        <button id="btnAuto" class="btn">🤖 AUTO [Q]</button>
-        <button id="btnAudio" class="btn">🔊</button>
-      </div>
-    </div>
+  <div class="blox-top-left">
+    <span data-cloud-badge class="cloud-pill">Đang tải...</span>
+    <span class="blox-icon-btn" id="hudCompass" style="background:rgba(16,185,129,0.22);border-color:#34d399">🧭 <span id="questHudShort">Nhiệm vụ</span></span>
   </div>
 
-  <div id="tutorialBar" class="tutorial-pill" style="display:none"></div>
+  <div class="blox-top-right">
+    <button id="btnStats" class="blox-icon-btn">⚡ Điểm (<span id="ptsDot">3</span>)</button>
+    <button id="btnFruit" class="blox-icon-btn">🍎 Trái Ác Quỷ</button>
+    <button id="btnSword" class="blox-icon-btn">⚔️ Kiếm &amp; Đảo</button>
+    <button id="btnQuest" class="blox-icon-btn">📜 NPC</button>
+    <button id="btnAuto" class="blox-icon-btn">🤖 AUTO [Q]</button>
+    <button id="btnAudio" class="blox-icon-btn">🔊</button>
+  </div>
+
+  <div id="tutorialBar" class="tutorial-pill" style="top:42px;display:none"></div>
   <div id="toastBanner" class="toast-banner"></div>
   <div id="touchPad" class="touch-pad"><div id="touchKnob" class="touch-knob"></div></div>
 
-  <div class="skill-cluster">
-    <button class="skill-btn" id="skSword"><span class="key-tag">[J / 1]</span><span>Chém Kiếm</span></button>
-    <button class="skill-btn" id="skF1"><span class="key-tag">[K / 2]</span><span id="skF1Name">Chiêu Z</span></button>
-    <button class="skill-btn" id="skF2"><span class="key-tag">[L / 3]</span><span id="skF2Name">Chiêu X</span></button>
-    <button class="skill-btn" id="skDash"><span class="key-tag">[Space]</span><span>Lướt Soru</span></button>
-    <button class="skill-btn" id="skBoat"><span class="key-tag">[B / 4]</span><span>Gọi Thuyền</span></button>
+  <!-- Blox Fruits Bottom-Left Level / XP / Beli -->
+  <div class="blox-bottom-left">
+    <button id="btnMenuMain" class="blox-menu-btn">Menu</button>
+    <div class="blox-lv" id="hudTitle">Lv. 1</div>
+    <div class="blox-xp-bar"><div id="xpFill" class="blox-xp-fill"></div></div>
+    <div class="blox-frag" id="hudFruitName">🔥 Trái Lửa</div>
+    <div class="blox-beli" id="beliText">$ 500</div>
+  </div>
+
+  <!-- Blox Fruits Bottom-Center Health / Energy / 4 Hotbar Slots -->
+  <div class="blox-center-hud">
+    <div id="safeZoneBadge" class="safe-zone-tag">🛡 Safe Zone - PvP disabled 🛡</div>
+    <div class="blox-bars-row">
+      <div class="blox-stat-bar">
+        <div id="hpFill" class="blox-stat-fill" style="background:linear-gradient(90deg,#16a34a,#4ade80);width:100%"></div>
+        <div id="hpText" class="blox-stat-txt">Health 150/150</div>
+      </div>
+      <div class="blox-stat-bar">
+        <div id="enFill" class="blox-stat-fill" style="background:linear-gradient(90deg,#0284c7,#38bdf8);width:100%"></div>
+        <div id="enText" class="blox-stat-txt">Energy 100/100</div>
+      </div>
+    </div>
+    <div class="blox-hotbar" id="hotbarRow">
+      <div class="blox-slot active" data-hb="0"><span class="blox-slot-num">1</span><span>👊</span><span>Melee</span></div>
+      <div class="blox-slot" data-hb="1"><span class="blox-slot-num">2</span><span>🔥</span><span>Fruit</span></div>
+      <div class="blox-slot" data-hb="2"><span class="blox-slot-num">3</span><span>⚔️</span><span>Sword</span></div>
+      <div class="blox-slot" data-hb="3"><span class="blox-slot-num">4</span><span>⛵</span><span>Boat</span></div>
+    </div>
+  </div>
+
+  <!-- Touch Circle Skills + Bottom-Right Weapon Mastery Box -->
+  <div class="blox-touch-actions">
+    <button class="blox-circle-btn" id="skSword">Đánh<br>[J/Click]</button>
+    <button class="blox-circle-btn" id="skDash">Soru<br>[Space]</button>
+    <button class="blox-circle-btn" id="skF1"><span id="skF1Short">Chiêu Z</span></button>
+    <button class="blox-circle-btn" id="skF2"><span id="skF2Short">Chiêu X</span></button>
+  </div>
+
+  <div class="blox-mastery-box">
+    <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#f8fafc">
+      <span id="curWeaponTitle">CHỌN [1] MELEE</span>
+      <span style="color:#4ade80" id="curIslandTag">Đảo 1</span>
+    </div>
+    <div class="blox-skill-pill" id="pillZ"><span id="skF1Name">Hỏa Quyền</span><span style="color:#38bdf8">[Z / K]</span></div>
+    <div class="blox-skill-pill" id="pillX"><span id="skF2Name">Cột Lửa</span><span style="color:#facc15">[X / L]</span></div>
   </div>
 
   <div id="modalBackdrop" class="modal-backdrop">
@@ -81,6 +212,6 @@
 </div>
 
 <script src="../common/simpc-game-kit.js"></script>
-<script src="game.js"></script>
+<script type="module" src="game.js"></script>
 </body>
 </html>
