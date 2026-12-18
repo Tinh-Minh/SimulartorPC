@@ -1,14 +1,15 @@
 {
-  "versionCode": 17,
-  "versionName": "4.3.0",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.3.0-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.3.0-release.apk",
-  "sha256": "152F52A48DC636440E6E05909E034B89152A4E776545F04A5B20386C2229B55B",
-  "sizeBytes": 14686417,
+  "versionCode": 18,
+  "versionName": "4.4.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.4.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.4.0-release.apk",
+  "sha256": "56750FCD42661F4E2E989D8B79D52439B484AABF1C6B4F1A7F760C773F097888",
+  "sizeBytes": 14873304,
   "changelog": [
-    "SimPC v4.3.0 — Hoàn thiện đủ 7 Skill Trái Đất với hoạt ảnh đa pha chuẩn storyboard trong Dragon Soul:",
-    "1. Đấm Dragon (10 frame sprite sheet sắc nét), 2. Chưởng Kame (tụ cầu xanh -> phóng beam cực đại -> tàn dư)",
-    "3. Thái Dương Hạ San (lóe sáng trán -> bùng nổ 16 tia vàng), 4. Đấm Kaioken (aura đỏ + lướt tốc độ + nổ gai đỏ)",
-    "5. Quả Cầu Kênh Khi (tụ cầu trên đầu + bụi đất -> ném cầu đuôi lửa -> nổ văng đá), 6. Dịch Chuyển Tức Thời (xuyên không ra sau lưng + đá choáng 2s), 7. Khiên Năng Lượng (hấp thụ 0 HP + phản xung)"
+    "SimPC v4.4.0 — Nâng cấp Dragon Soul chuẩn chất NRO thật từ G:\\SRC_NRO + Fix toàn bộ Túi đồ/Trang bị + 9 Skill Xayda:",
+    "Sprite thật từ NRO: Mộc Nhân, Khủng Long, Lợn Lòi, Quỷ Bay, Cây Đậu Thần, Cây Dừa, Rừng Tre, nền cỏ tile & NPC đứng trực tiếp trong map",
+    "Bổ sung bục nhảy cao, bay lơ lửng trên không (Khinh công), cổng chuyển map 2 đầu, chạm quái chọn mục tiêu + tự lao tới đánh & rơi vàng/đậu/Ngọc Rồng xuống đất để nhặt",
+    "Sửa triệt để lỗi Mặc/Tháo trang bị 6+1 ô, Cất/Rút Rương hiển thị tên thật & dùng vật phẩm (Đậu Thần, Bùa x2, Porata, Ngọc Rồng) trực tiếp trong Túi",
+    "Đủ 9 Skill Xayda với animation riêng: Đấm Galick, Antomic, Tái Tạo Năng Lượng, Biến Khỉ Khổng Lồ, Tự Phát Nổ, Huýt Sáo (+35% HP), Trói (bất động 4s), Khiên Năng Lượng & Cađíc Liên Hoàn Chưởng"
   ]
 }
