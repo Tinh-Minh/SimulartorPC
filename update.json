@@ -1,12 +1,13 @@
 {
-  "versionCode": 12,
-  "versionName": "4.0.1",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.0.1-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.0.1-release.apk",
-  "sha256": "8CF492237021ED8D1E66DDE3FD71BE3B32F8D753B2E36C5E42EBAD88D4C34B0C",
-  "sizeBytes": 13444812,
+  "versionCode": 13,
+  "versionName": "4.0.2",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.0.2-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.0.2-release.apk",
+  "sha256": "C60926B79B30E68C7ADF9B731BDDFD7D9A50B52DF0FF17978E7357662F50DFEB",
+  "sizeBytes": 13445052,
   "changelog": [
-    "Sửa lỗi cầu nối Native Bridge (SimPcNativeBridge) khi mở 3 game Dragon Soul, Grand Sea và PokeCraft 3D trong APK SimPC",
-    "Sửa lỗi link xác thực email trỏ về localhost:3000: thêm redirect_to sang https://tinh-minh.github.io/SimulartorPC/auth-callback.html và tự mở lại app SimPC"
+    "Sửa triệt để màn hình đen khi mở game: sửa lỗi fx.applyShake & vòng lặp setupCanvas() 60 lần/s trong Dragon Soul & Grand Sea, đồng bộ tên hàm sfx.beam() và sfx.levelUp()",
+    "Tắt LAYER_TYPE_HARDWARE thừa trên WebView để Android 15 / WebGL 3D PokeCraft render mượt, ép MIME application/javascript cho ES Module",
+    "Mở rộng kiểm tra origin trên SimPcNativeBridge & thêm trạng thái tải dữ liệu Cloud rõ ràng"
   ]
 }

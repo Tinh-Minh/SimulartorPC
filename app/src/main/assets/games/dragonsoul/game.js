@@ -419,7 +419,7 @@
       color: isKame ? "#38bdf8" : "#facc15",
       life: 1.3
     });
-    SimPcKit.sfx.laser();
+    SimPcKit.sfx.beam();
   }
 
   async function useBean() {
@@ -824,6 +824,7 @@
     ctx.restore();
   }
 
+  const canvasMetric = SimPcKit.setupCanvas(canvas);
   let lastTs = performance.now();
   let frameSkip = 0;
 
@@ -833,7 +834,9 @@
     lastTs = now;
     if (lowPerf && (++frameSkip % 3 !== 0)) return;
 
-    const { w: vw, h: vh } = SimPcKit.setupCanvas(canvas);
+    const vw = canvasMetric.w;
+    const vh = canvasMetric.h;
+    ctx.setTransform(canvasMetric.dpr, 0, 0, canvasMetric.dpr, 0, 0);
     const m = MAPS[st.mapId];
 
     // Update Tree Beans locally every 12s
@@ -944,9 +947,9 @@
     ctx.fillRect(0, 0, vw, vh);
 
     const camX = Math.max(0, Math.min(WORLD_W - vw, st.x - vw * 0.42));
+    const sh = fx.shakeOffset();
     ctx.save();
-    ctx.translate(-camX, vh - GROUND_Y - 56);
-    fx.applyShake(ctx);
+    ctx.translate(-camX + sh.x, vh - GROUND_Y - 56 + sh.y);
 
     // Distant silhouette mountains
     ctx.fillStyle = "rgba(0,0,0,0.22)";

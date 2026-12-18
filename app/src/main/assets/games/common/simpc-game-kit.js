@@ -590,6 +590,7 @@ window.SimPcKit = (function () {
       async function render(errMsg = "", bridgeRetry = 0) {
         if (!hasNativeBridge()) {
           if (window.location.hostname === "appassets.androidplatform.net" && bridgeRetry < 4) {
+            bodyEl.innerHTML = `<div style="padding:10px 0;font-size:12px;color:#94a3b8">⟳ Đang kết nối cầu nối SimPC...</div>`;
             setTimeout(() => render(errMsg, bridgeRetry + 1), 100);
             return;
           }
@@ -608,7 +609,14 @@ window.SimPcKit = (function () {
           return;
         }
 
-        const ctxRes = await getMasterContext();
+        bodyEl.innerHTML = `<div style="padding:12px 0;font-size:12px;color:#94a3b8">⟳ Đang tải thông tin tài khoản SimPC Cloud...</div>`;
+
+        let ctxRes;
+        try {
+          ctxRes = await getMasterContext();
+        } catch (err) {
+          ctxRes = { ok: false, error: String(err) };
+        }
         const ctx = ctxRes.ok ? ctxRes.data : { loggedIn: false, displayName: "Chưa đăng nhập" };
         chipEl.textContent = ctx.loggedIn ? `Master: ${ctx.displayName}` : "Chưa đăng nhập Master";
 
@@ -631,7 +639,12 @@ window.SimPcKit = (function () {
           return;
         }
 
-        const listRes = await listSubAccounts();
+        let listRes;
+        try {
+          listRes = await listSubAccounts();
+        } catch (err) {
+          listRes = { ok: false, error: String(err) };
+        }
         cachedAccounts = (listRes.ok && listRes.data && Array.isArray(listRes.data.accounts)) ? listRes.data.accounts : [];
         if (!selectedAccId && cachedAccounts.length) {
           const match = cachedAccounts.find((a) => a.username === lastUsername) || cachedAccounts[0];

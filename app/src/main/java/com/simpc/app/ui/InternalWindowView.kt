@@ -93,7 +93,7 @@ class InternalWindowView @JvmOverloads constructor(
 
     private fun configureWebView() {
         val wv = binding.internalWebView
-        wv.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        wv.setLayerType(View.LAYER_TYPE_NONE, null)
         wv.setBackgroundColor(Color.parseColor("#080C14"))
 
         wv.settings.apply {
@@ -125,10 +125,12 @@ class InternalWindowView @JvmOverloads constructor(
                 request: WebResourceRequest
             ): WebResourceResponse? {
                 val res = assetLoader.shouldInterceptRequest(request.url) ?: return null
-                if (request.url.path?.endsWith(".js", ignoreCase = true) == true &&
-                    res.mimeType.isNullOrBlank()
-                ) {
-                    res.mimeType = "application/javascript"
+                val path = request.url.path.orEmpty()
+                when {
+                    path.endsWith(".js", ignoreCase = true) || path.endsWith(".mjs", ignoreCase = true) ->
+                        res.mimeType = "application/javascript"
+                    path.endsWith(".css", ignoreCase = true) ->
+                        res.mimeType = "text/css"
                 }
                 return res
             }

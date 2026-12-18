@@ -627,7 +627,7 @@ import * as THREE from "../common/vendor/three.module.js";
     }
 
     if (caught) {
-      SimPcKit.sfx.levelup();
+      SimPcKit.sfx.levelUp();
       showToast(destLoc === "PARTY"
         ? `🎉 Đã thu phục ${wild.name} vào Đội Hình!`
         : `📦 Đội hình đầy (6/6)! Đã gửi ${wild.name} vào Kho Thú.`);

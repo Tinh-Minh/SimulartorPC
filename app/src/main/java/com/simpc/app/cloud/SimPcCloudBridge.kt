@@ -49,7 +49,7 @@ class SimPcCloudBridge(
                     isMainFrame: Boolean,
                     replyProxy: JavaScriptReplyProxy
                 ) {
-                    if (!isMainFrame || sourceOrigin.toString() != ALLOWED_ORIGIN) return
+                    if (!isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != "appassets.androidplatform.net") return
                     val raw = message.data ?: return
                     val req = runCatching { JSONObject(raw) }.getOrNull() ?: return
                     val reqId = req.optString("reqId", "")

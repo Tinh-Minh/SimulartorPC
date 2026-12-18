@@ -268,7 +268,7 @@
       st.statPoints += 3;
       hp = getMaxHp();
       fx.floatText(st.x, st.y - 54, `🎉 LÊN CẤP ${st.level}! +3 Điểm`, "#facc15", 15);
-      SimPcKit.sfx.levelup();
+      SimPcKit.sfx.levelUp();
     }
     if (st.quest && enemy.islandId === st.quest.islandId && enemy.isBoss === st.quest.targetBoss) {
       st.quest.progress++;
@@ -328,7 +328,7 @@
       r: tier === 1 ? 16 : 28,
       color: f.color, dmg, life: 1.0
     });
-    SimPcKit.sfx.laser();
+    SimPcKit.sfx.beam();
   }
 
   function dashSoru() {
@@ -573,6 +573,7 @@
     ctx.restore();
   }
 
+  const canvasMetric = SimPcKit.setupCanvas(canvas);
   let lastTs = performance.now();
   let frameSkip = 0;
 
@@ -582,7 +583,9 @@
     lastTs = now;
     if (lowPerf && (++frameSkip % 3 !== 0)) return;
 
-    const { w: vw, h: vh } = SimPcKit.setupCanvas(canvas);
+    const vw = canvasMetric.w;
+    const vh = canvasMetric.h;
+    ctx.setTransform(canvasMetric.dpr, 0, 0, canvasMetric.dpr, 0, 0);
     cd.sword = Math.max(0, cd.sword - dt);
     cd.f1 = Math.max(0, cd.f1 - dt);
     cd.f2 = Math.max(0, cd.f2 - dt);
