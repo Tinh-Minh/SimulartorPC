@@ -36,10 +36,13 @@
 
   const CLASS_SKILLS = {
     earth: [
-      { code: "SK-TD-01", name: "Dragon",            reqSm: 0,      cost: 0,      role: "MELEE",  ki: 4,   cd: 0.28, pct1: 100, pct7: 190 },
-      { code: "SK-TD-02", name: "Kamejoko",          reqSm: 5000,   cost: 5000,   role: "BEAM",   ki: 22,  cd: 0.7,  pct1: 150, pct7: 310 },
-      { code: "SK-TD-03", name: "Thái Dương Hạ San", reqSm: 30000,  cost: 25000,  role: "STUN",   ki: 90,  cd: 10.0, pct1: 0,   pct7: 0   },
-      { code: "SK-TD-04", name: "Quả Cầu Kênh Khi",  reqSm: 250000, cost: 250000, role: "NUKE",   ki: 180, cd: 14.0, pct1: 420, pct7: 860 }
+      { code: "SK-TD-01", name: "Dragon",                reqSm: 0,      cost: 0,      role: "MELEE",    ki: 4,   cd: 0.28, pct1: 100, pct7: 190 },
+      { code: "SK-TD-02", name: "Kamejoko",              reqSm: 5000,   cost: 5000,   role: "BEAM",     ki: 22,  cd: 0.75, pct1: 150, pct7: 310 },
+      { code: "SK-TD-03", name: "Thái Dương Hạ San",     reqSm: 30000,  cost: 25000,  role: "STUN",     ki: 90,  cd: 10.0, pct1: 0,   pct7: 0   },
+      { code: "SK-TD-05", name: "Đấm Kaioken",           reqSm: 50000,  cost: 40000,  role: "KAIOKEN",  ki: 48,  cd: 3.2,  pct1: 220, pct7: 420 },
+      { code: "SK-TD-04", name: "Quả Cầu Kênh Khi",      reqSm: 250000, cost: 250000, role: "NUKE",     ki: 180, cd: 14.0, pct1: 420, pct7: 860 },
+      { code: "SK-TD-07", name: "Dịch Chuyển Tức Thời",  reqSm: 450000, cost: 350000, role: "TELEPORT", ki: 110, cd: 7.5,  pct1: 260, pct7: 500 },
+      { code: "SK-TD-06", name: "Khiên Năng Lượng",      reqSm: 150000, cost: 120000, role: "SHIELD",   ki: 140, cd: 15.0, pct1: 0,   pct7: 0   }
     ],
     namek: [
       { code: "SK-NM-01", name: "Demon",             reqSm: 0,      cost: 0,      role: "MELEE",  ki: 4,   cd: 0.28, pct1: 100, pct7: 185 },
@@ -107,6 +110,7 @@
     hero_idle: "assets/hero_idle.png", hero_run: "assets/hero_run.png",
     hero_blast: "assets/hero_blast.png", hero_fly: "assets/hero_fly.png",
     hero_punch: "assets/hero_punch.png", hero_kick: "assets/hero_kick.png",
+    hero_dragon_10f: "assets/hero_dragon_10f.png",
     mob_dino: "assets/mob_dino.png", mob_ape: "assets/mob_ape.png",
     mob_golem: "assets/mob_golem.png", boss_cosmic: "assets/boss_cosmic.png"
   }).then((imgs) => Object.assign(SPRITES, imgs));
@@ -126,7 +130,7 @@
       stars: 0, beanTreeLevel: 1, beans: 3, treeBeans: 2, lastBeanAt: Date.now(),
       dragonBalls: [0, 0, 0, 0, 0, 0, 0],
       hasDisciple: false, discipleSm: 2000, discipleAi: "PROTECT", discipleStamina: 100, porataOwned: false, isFused: false,
-      x2BuffUntil: 0, apeUntil: 0, auto: false,
+      x2BuffUntil: 0, apeUntil: 0, shieldUntil: 0, kaiokenUntil: 0, auto: false,
       activeQuestCode: "Q-001", activeQuestProgress: 0, completedQuests: [],
       tutorialStep: 0
     };
@@ -137,8 +141,8 @@
   let hp = 220, ki = 180;
   let charging = false, modalOpen = false, gameReady = false, lowPerf = false;
   let pendingKills = 0, pendingBossKills = 0, lastRewardFlushMs = Date.now(), lastSnapQueuedMs = Date.now();
-  const cd = { sk1: 0, sk2: 0, sk3: 0, sk4: 0 };
-  let attackAnimUntil = 0, attackPose = "punch", meleeCombo = 0;
+  const cd = { sk1: 0, sk2: 0, sk3: 0, sk4: 0, sk5: 0, sk6: 0, sk7: 0 };
+  let attackAnimUntil = 0, attackPose = "punch", meleeCombo = 0, dragonAnimStart = 0, heroHiddenUntil = 0, shieldFlashUntil = 0, shieldWasActive = false;
   const WORLD_W = 1600, GROUND_Y = 330, TREE_X = 115, NPC_X = 240;
 
   function curMapObj() { return MAPS.find((m) => m.code === st.mapCode) || MAPS[1]; }
@@ -263,9 +267,15 @@
 
   function updateSkillLabels() {
     const list = CLASS_SKILLS[st.planet] || CLASS_SKILLS.earth;
-    ["sk1Lbl", "sk2Lbl", "sk3Lbl", "sk4Lbl"].forEach((id, idx) => {
+    const btnIds = ["skPunch", "skBlast", "skSpec1", "skSpec2", "skSpec3", "skSpec4", "skSpec5"];
+    ["sk1Lbl", "sk2Lbl", "sk3Lbl", "sk4Lbl", "sk5Lbl", "sk6Lbl", "sk7Lbl"].forEach((id, idx) => {
       const el = document.getElementById(id);
-      if (el && list[idx]) el.textContent = list[idx].name.split(" ")[0];
+      const btn = document.getElementById(btnIds[idx]);
+      if (btn) btn.style.display = list[idx] ? "flex" : "none";
+      if (el && list[idx]) {
+        const short = list[idx].name.replace("Đấm ", "").replace("Thái Dương Hạ San", "Thái").replace("Quả Cầu Kênh Khi", "KênhKhi").replace("Dịch Chuyển Tức Thời", "DịchCh").replace("Khiên Năng Lượng", "Khiên");
+        el.textContent = short.split(" ")[0];
+      }
     });
   }
 
@@ -408,17 +418,19 @@
 
     if (sk.role === "MELEE") {
       meleeCombo = (meleeCombo + 1) % 3;
+      const useDragonSheet = st.planet === "earth" && SPRITES.hero_dragon_10f && SPRITES.hero_dragon_10f.complete && SPRITES.hero_dragon_10f.naturalWidth > 0 && meleeCombo !== 2;
       const isKick = meleeCombo === 2;
-      attackPose = isKick ? "kick" : "punch";
-      attackAnimUntil = performance.now() + 260;
-      st.x = Math.max(28, Math.min(WORLD_W - 28, st.x + st.facing * (isKick ? 14 : 8)));
+      attackPose = useDragonSheet ? "dragon10" : isKick ? "kick" : "punch";
+      if (useDragonSheet) dragonAnimStart = performance.now();
+      attackAnimUntil = performance.now() + (useDragonSheet ? 340 : 260);
+      st.x = Math.max(28, Math.min(WORLD_W - 28, st.x + st.facing * (isKick ? 14 : 9)));
 
       const hitX = st.x + st.facing * 52;
       const hitY = st.y - 34;
       skillAnims.push({
         type: "melee_slash", x: hitX, y: hitY, facing: st.facing,
         isKick, color: planetColors.main, glow: planetColors.glow,
-        t: 0, dur: 0.24
+        t: 0, dur: 0.26
       });
 
       let hitAny = false;
@@ -436,9 +448,58 @@
       }
       if (hitAny && isKick) fx.shake(4, 0.12);
       SimPcKit.sfx.hit();
+    } else if (sk.role === "KAIOKEN") {
+      attackPose = "punch";
+      attackAnimUntil = performance.now() + 420;
+      st.kaiokenUntil = Date.now() + 2600;
+      const startX = st.x;
+      st.x = Math.max(28, Math.min(WORLD_W - 28, st.x + st.facing * 42));
+      skillAnims.push({
+        type: "kaioken_punch", x: startX, endX: st.x, y: st.y - 34,
+        facing: st.facing, t: 0, dur: 0.56
+      });
+      for (const m of mobs) {
+        if (m.respawn > 0) continue;
+        if (Math.abs(m.x - st.x) < 140 && Math.abs(m.y - st.y) < 96) {
+          const crit = Math.random() * 100 < Math.min(95, d.crit + 20);
+          dealDamage(m, Math.floor(d.atk * (getSkillPowerPct(sk) / 100) * (crit ? 2 : 1)), crit);
+          skillAnims.push({ type: "impact_ring", x: m.x, y: m.y - 32, color: "#ef4444", t: 0, dur: 0.36, maxR: 58 });
+        }
+      }
+      fx.shake(7, 0.22);
+      SimPcKit.sfx.hit();
+      showToast("🔥 Đấm Kaioken!");
+    } else if (sk.role === "TELEPORT") {
+      const target = mobs.filter((m) => m.respawn <= 0).sort((a, b) => Math.abs(a.x - st.x) - Math.abs(b.x - st.x))[0];
+      const fromX = st.x, fromY = st.y - 34;
+      const toX = target ? Math.max(36, Math.min(WORLD_W - 36, target.x - (target.facing || 1) * 56)) : Math.max(36, Math.min(WORLD_W - 36, st.x + st.facing * 180));
+      const toY = target ? target.y : st.y;
+      heroHiddenUntil = performance.now() + 240;
+      attackPose = "kick";
+      attackAnimUntil = performance.now() + 540;
+      st.x = toX; st.y = toY;
+      if (target) st.facing = Math.sign(target.x - st.x) || 1;
+      skillAnims.push({
+        type: "teleport_strike", fromX, fromY, toX: st.x, toY: st.y - 34, facing: st.facing, t: 0, dur: 0.62
+      });
+      if (target) {
+        const crit = Math.random() * 100 < Math.min(95, d.crit + 25);
+        dealDamage(target, Math.floor(d.atk * (getSkillPowerPct(sk) / 100) * (crit ? 2 : 1)), crit);
+        target.stunUntil = Date.now() + 2000;
+        fx.floatText(target.x, target.y - 84, "CHOÁNG 2s!", "#38bdf8", 11);
+      }
+      fx.shake(6, 0.18);
+      SimPcKit.sfx.hit();
+    } else if (sk.role === "SHIELD") {
+      const lv = st.learnedSkills[sk.code] || 1;
+      st.shieldUntil = Date.now() + 5000 + lv * 600;
+      shieldWasActive = true;
+      skillAnims.push({ type: "shield_activate", x: st.x, y: st.y - 34, t: 0, dur: 0.45 });
+      SimPcKit.sfx.heal();
+      showToast(`🛡 Khiên Năng Lượng (${((5000 + lv * 600) / 1000).toFixed(1)}s)!`);
     } else if (sk.role === "BEAM") {
       attackPose = "blast";
-      attackAnimUntil = performance.now() + 380;
+      attackAnimUntil = performance.now() + 560;
       const beamKind = sk.code === "SK-NM-02" ? "beam_masenko" : sk.code === "SK-XD-02" ? "antomic" : "beam_kame";
       if (beamKind === "antomic") {
         blasts.push({
@@ -447,10 +508,10 @@
           r: 16, color: "#f43f5e", glow: "#c084fc", life: 1.35, trail: []
         });
       } else {
-        const beamLen = 360;
+        const beamLen = 380;
         skillAnims.push({
           type: beamKind, x: st.x + st.facing * 34, y: st.y - 36,
-          facing: st.facing, len: beamLen, t: 0, dur: 0.36
+          facing: st.facing, len: beamLen, t: 0, dur: 0.68
         });
         for (const m of mobs) {
           if (m.respawn > 0) continue;
@@ -460,7 +521,7 @@
             dealDamage(m, Math.floor(d.atk * (getSkillPowerPct(sk) / 100) * (crit ? 2.0 : 1)), crit);
             skillAnims.push({
               type: "impact_ring", x: m.x, y: m.y - 32,
-              color: beamKind === "beam_masenko" ? "#fde047" : "#38bdf8", t: 0, dur: 0.32, maxR: 48
+              color: beamKind === "beam_masenko" ? "#fde047" : "#38bdf8", t: 0, dur: 0.36, maxR: 52
             });
           }
         }
@@ -468,7 +529,7 @@
       SimPcKit.sfx.beam();
     } else if (sk.role === "NUKE") {
       attackPose = "blast";
-      attackAnimUntil = performance.now() + 450;
+      attackAnimUntil = performance.now() + 620;
       if (sk.code === "SK-NM-04") {
         const beamLen = 460;
         skillAnims.push({
@@ -496,18 +557,19 @@
         }
         fx.shake(12, 0.4);
       } else {
+        skillAnims.push({ type: "spirit_charge", x: st.x, y: st.y - 34, facing: st.facing, t: 0, dur: 0.42 });
         blasts.push({
-          kind: "spirit_bomb", x: st.x + st.facing * 26, y: st.y - 68, vx: st.facing * 440, vy: 28,
+          kind: "spirit_bomb", x: st.x + st.facing * 24, y: st.y - 84, vx: st.facing * 430, vy: 34,
           dmg: Math.floor(d.atk * (getSkillPowerPct(sk) / 100)),
-          r: 34, color: "#38bdf8", glow: "#a5f3fc", life: 1.6, trail: []
+          r: 36, color: "#38bdf8", glow: "#a5f3fc", life: 1.7, trail: [], delay: 0.34
         });
-        fx.shake(6, 0.2);
+        fx.shake(6, 0.25);
       }
       SimPcKit.sfx.beam();
     } else if (sk.role === "STUN") {
       attackPose = "blast";
-      attackAnimUntil = performance.now() + 340;
-      skillAnims.push({ type: "solar_flare", x: st.x, y: st.y - 38, t: 0, dur: 0.55 });
+      attackAnimUntil = performance.now() + 480;
+      skillAnims.push({ type: "solar_flare", x: st.x, y: st.y - 38, t: 0, dur: 0.68 });
       for (const m of mobs) if (m.respawn <= 0 && Math.abs(m.x - st.x) < 280) m.stunUntil = Date.now() + 3800;
       fx.burst(st.x, st.y - 36, "#fef08a", 24, 220, 4);
       showToast("☀ Thái Dương Hạ San! Làm choáng toàn bộ quái!");
@@ -850,6 +912,9 @@
   document.getElementById("skBlast").onclick = () => triggerClassSkill(1);
   document.getElementById("skSpec1").onclick = () => triggerClassSkill(2);
   document.getElementById("skSpec2").onclick = () => triggerClassSkill(3);
+  document.getElementById("skSpec3").onclick = () => triggerClassSkill(4);
+  document.getElementById("skSpec4").onclick = () => triggerClassSkill(5);
+  document.getElementById("skSpec5").onclick = () => triggerClassSkill(6);
   document.getElementById("skJump").onclick = () => { if (st.created) st.vy = -340; };
   document.getElementById("skBean").onclick = useBean;
   const chargeBtn = document.getElementById("skCharge");
@@ -865,12 +930,15 @@
     if (e.code === "KeyK" || e.code === "Digit2") triggerClassSkill(1);
     if (e.code === "KeyL" || e.code === "Digit3") triggerClassSkill(2);
     if (e.code === "KeyU" || e.code === "Digit4") triggerClassSkill(3);
+    if (e.code === "KeyI" || e.code === "Digit5") triggerClassSkill(4);
+    if (e.code === "KeyO" || e.code === "Digit6") triggerClassSkill(5);
+    if (e.code === "KeyP" || e.code === "Digit7") triggerClassSkill(6);
     if (e.code === "Space") st.vy = -340;
     if (e.code === "KeyE") useBean();
-    if (e.code === "KeyR" || e.code === "Digit5") charging = true;
+    if (e.code === "KeyR") charging = true;
     if (e.code === "KeyQ") document.getElementById("btnAuto").click();
   });
-  window.addEventListener("keyup", (e) => { if (e.code === "KeyR" || e.code === "Digit5") charging = false; });
+  window.addEventListener("keyup", (e) => { if (e.code === "KeyR") charging = false; });
   window.addEventListener("simpc-focus-changed", (e) => { lowPerf = !!(e.detail && e.detail.focused === false); });
 
   function drawSprite(img, x, y, w, h, facing, bob = 0) {
@@ -910,6 +978,11 @@
       const d = getDerivedStats();
       cd.sk1 = Math.max(0, cd.sk1 - dt); cd.sk2 = Math.max(0, cd.sk2 - dt);
       cd.sk3 = Math.max(0, cd.sk3 - dt); cd.sk4 = Math.max(0, cd.sk4 - dt);
+      cd.sk5 = Math.max(0, cd.sk5 - dt); cd.sk6 = Math.max(0, cd.sk6 - dt); cd.sk7 = Math.max(0, cd.sk7 - dt);
+      if (shieldWasActive && Date.now() >= st.shieldUntil) {
+        shieldWasActive = false;
+        skillAnims.push({ type: "shield_shatter", x: st.x, y: st.y - 34, t: 0, dur: 0.4 });
+      }
 
       const ax = input.axis();
       let moveX = ax.x;
@@ -959,18 +1032,25 @@
           mob.atkTimer -= dt;
           if (mob.atkTimer <= 0 && Math.abs(dx) < 72 && Math.abs(st.y - mob.y) < 75) {
             mob.atkTimer = 1.25;
-            const taken = Math.max(1, mob.atk - Math.floor(d.def * 0.7));
-            hp -= taken;
-            fx.floatText(st.x, st.y - 68, `-${SimPcKit.fmtNum(taken)}`, "#f87171", 12);
-            if (hp <= 0) { hp = d.maxHp; ki = d.maxKi; st.x = 200; switchMap(PLANETS[st.planet].homeCode); showToast("💫 Kiệt sức! Hồi sinh tại nhà!"); }
+            if (Date.now() < st.shieldUntil) {
+              shieldFlashUntil = performance.now() + 260;
+              mob.x = Math.max(24, Math.min(WORLD_W - 24, mob.x - mob.facing * 24));
+              fx.floatText(st.x, st.y - 74, "HẤP THỤ! -0 HP", "#38bdf8", 11);
+            } else {
+              const taken = Math.max(1, mob.atk - Math.floor(d.def * 0.7));
+              hp -= taken;
+              fx.floatText(st.x, st.y - 68, `-${SimPcKit.fmtNum(taken)}`, "#f87171", 12);
+              if (hp <= 0) { hp = d.maxHp; ki = d.maxKi; st.x = 200; switchMap(PLANETS[st.planet].homeCode); showToast("💫 Kiệt sức! Hồi sinh tại nhà!"); }
+            }
           }
         }
       }
 
       for (let i = blasts.length - 1; i >= 0; i--) {
         const b = blasts[i];
+        if (b.delay && b.delay > 0) { b.delay -= dt; continue; }
         b.trail.push({ x: b.x, y: b.y });
-        if (b.trail.length > 8) b.trail.shift();
+        if (b.trail.length > 10) b.trail.shift();
         b.x += b.vx * dt;
         if (b.vy) b.y = Math.min(GROUND_Y - 18, b.y + b.vy * dt);
         b.life -= dt;
@@ -981,10 +1061,10 @@
             const isCrit = Math.random() * 100 < d.crit;
             dealDamage(mob, Math.floor(b.dmg * (isCrit ? 2.0 : 1)), isCrit);
             skillAnims.push({
-              type: "impact_ring", x: b.x, y: b.y,
-              color: b.color, t: 0, dur: b.kind === "spirit_bomb" ? 0.5 : 0.32, maxR: b.kind === "spirit_bomb" ? 95 : 46
+              type: b.kind === "spirit_bomb" ? "spirit_explode" : "impact_ring", x: b.x, y: b.y,
+              color: b.color, t: 0, dur: b.kind === "spirit_bomb" ? 0.58 : 0.32, maxR: b.kind === "spirit_bomb" ? 115 : 46
             });
-            if (b.kind === "spirit_bomb") fx.shake(9, 0.3);
+            if (b.kind === "spirit_bomb") fx.shake(10, 0.35);
             hit = true; break;
           }
         }
@@ -1069,24 +1149,61 @@
       const flying = st.y < GROUND_Y - 8;
       const moving = Math.abs(input.axis().x) > 0.1 || st.auto;
       const attacking = now < attackAnimUntil;
-      const atkSprite = attackPose === "kick" ? SPRITES.hero_kick : attackPose === "punch" ? SPRITES.hero_punch : SPRITES.hero_blast;
-      const hImg = attacking ? atkSprite : flying ? SPRITES.hero_fly : moving ? SPRITES.hero_run : SPRITES.hero_idle;
+      const kaiokenOn = Date.now() < st.kaiokenUntil;
+      const shieldOn = Date.now() < st.shieldUntil;
       const scaleHero = Date.now() < st.apeUntil ? 1.45 : 1.0;
 
-      if (charging || st.isFused || st.sm >= 15000) {
-        ctx.save();
-        const pulse = Math.sin(now * 0.025) * 5;
-        const ag = ctx.createRadialGradient(st.x, st.y - 34, 8, st.x, st.y - 34, (44 + pulse) * scaleHero);
-        ag.addColorStop(0, st.isFused ? "rgba(192,132,252,0.62)" : "rgba(253,224,71,0.55)");
-        ag.addColorStop(1, "rgba(249,115,22,0)");
-        ctx.fillStyle = ag;
-        ctx.beginPath(); ctx.ellipse(st.x, st.y - 34, (34 + pulse) * scaleHero, (46 + pulse) * scaleHero, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+      if (now >= heroHiddenUntil) {
+        if (kaiokenOn || charging || st.isFused || st.sm >= 15000) {
+          ctx.save();
+          const pulse = Math.sin(now * 0.025) * 5;
+          const ag = ctx.createRadialGradient(st.x, st.y - 34, 8, st.x, st.y - 34, (46 + pulse) * scaleHero);
+          ag.addColorStop(0, kaiokenOn ? "rgba(239,68,68,0.68)" : st.isFused ? "rgba(192,132,252,0.62)" : "rgba(253,224,71,0.55)");
+          ag.addColorStop(1, "rgba(249,115,22,0)");
+          ctx.fillStyle = ag;
+          ctx.beginPath(); ctx.ellipse(st.x, st.y - 34, (36 + pulse) * scaleHero, (48 + pulse) * scaleHero, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = "rgba(0,0,0,0.4)";
+        ctx.beginPath(); ctx.ellipse(st.x, GROUND_Y + 2, 22 * scaleHero, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (attacking && attackPose === "dragon10" && SPRITES.hero_dragon_10f && SPRITES.hero_dragon_10f.complete && SPRITES.hero_dragon_10f.naturalWidth > 0) {
+          const frame = Math.min(9, Math.max(0, Math.floor(((now - dragonAnimStart) / 340) * 10)));
+          const fw = SPRITES.hero_dragon_10f.naturalWidth / 10;
+          const fh = SPRITES.hero_dragon_10f.naturalHeight;
+          const dw = 74 * scaleHero, dh = 74 * scaleHero;
+          ctx.save();
+          ctx.translate(st.x, st.y + 4);
+          if (st.facing < 0) ctx.scale(-1, 1);
+          ctx.drawImage(SPRITES.hero_dragon_10f, frame * fw, 0, fw, fh, -dw / 2, -dh, dw, dh);
+          ctx.restore();
+        } else {
+          const atkSprite = attackPose === "kick" ? SPRITES.hero_kick : attackPose === "punch" ? SPRITES.hero_punch : SPRITES.hero_blast;
+          const hImg = attacking ? atkSprite : flying ? SPRITES.hero_fly : moving ? SPRITES.hero_run : SPRITES.hero_idle;
+          drawSprite(hImg, st.x, st.y + 4, 70 * scaleHero, 70 * scaleHero, st.facing, Math.sin(now * 0.008) * 2);
+        }
+
+        if (shieldOn) {
+          const sFlash = now < shieldFlashUntil;
+          const sr = 44 * scaleHero;
+          ctx.save();
+          const sg = ctx.createRadialGradient(st.x, st.y - 34, sr * 0.45, st.x, st.y - 34, sr);
+          sg.addColorStop(0, "rgba(56,189,248,0.06)");
+          sg.addColorStop(0.75, sFlash ? "rgba(250,204,21,0.38)" : "rgba(56,189,248,0.28)");
+          sg.addColorStop(1, sFlash ? "rgba(254,240,138,0.75)" : "rgba(125,211,252,0.7)");
+          ctx.fillStyle = sg;
+          ctx.beginPath(); ctx.arc(st.x, st.y - 34, sr, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = sFlash ? "#fde047" : "#7dd3fc";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(st.x, st.y - 34, sr, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "rgba(186,230,253,0.45)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.ellipse(st.x, st.y - 34, sr * 0.92, sr * 0.36, now * 0.003, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(st.x, st.y - 34, sr * 0.92, sr * 0.36, -now * 0.003, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+        drawNameplate(st.x, st.y - 72 * scaleHero, st.charName, st.isFused ? "#e879f9" : "#fde047");
       }
-      ctx.fillStyle = "rgba(0,0,0,0.4)";
-      ctx.beginPath(); ctx.ellipse(st.x, GROUND_Y + 2, 22 * scaleHero, 6, 0, 0, Math.PI * 2); ctx.fill();
-      drawSprite(hImg, st.x, st.y + 4, 70 * scaleHero, 70 * scaleHero, st.facing, Math.sin(now * 0.008) * 2);
-      drawNameplate(st.x, st.y - 72 * scaleHero, st.charName, st.isFused ? "#e879f9" : "#fde047");
     }
 
     drawBlastsAndSkillAnims(ctx, now);
@@ -1096,6 +1213,7 @@
 
   function drawBlastsAndSkillAnims(ctx, now) {
     for (const b of blasts) {
+      if (b.delay && b.delay > 0) continue;
       ctx.save();
       ctx.lineCap = "round";
       for (let i = 0; i < b.trail.length; i++) {
@@ -1161,18 +1279,44 @@
         const isMasenko = a.type === "beam_masenko";
         const cOuter = isMasenko ? "#f59e0b" : "#0ea5e9";
         const cMid = isMasenko ? "#fde047" : "#38bdf8";
-        const reach = a.len * Math.min(1, p * 3.4);
-        const ex = a.x + a.facing * reach;
-        const w = (isMasenko ? 22 : 28) * (1 - p * 0.45);
-        ctx.strokeStyle = cOuter; ctx.lineWidth = w;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
-        ctx.strokeStyle = cMid; ctx.lineWidth = w * 0.62;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = w * 0.28;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(a.x, a.y, w * 0.72, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(ex, a.y, w * 0.85, 0, Math.PI * 2); ctx.fill();
+        if (!isMasenko && p < 0.24) {
+          // Phase 1: Charge blue orb at hands + swirling arcs
+          const cp = p / 0.24;
+          const orbR = 8 + cp * 18;
+          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.5;
+          for (let k = 0; k < 3; k++) {
+            const ang = cp * 8 + k * 2.1;
+            ctx.beginPath(); ctx.arc(a.x, a.y, orbR + 10, ang, ang + 1.4); ctx.stroke();
+          }
+          const cg = ctx.createRadialGradient(a.x, a.y, 2, a.x, a.y, orbR * 1.4);
+          cg.addColorStop(0, "#ffffff"); cg.addColorStop(0.5, "#38bdf8"); cg.addColorStop(1, "rgba(14,165,233,0)");
+          ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(a.x, a.y, orbR * 1.4, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Phase 2 & 3: Full beam + radial spikes + taper
+          const bp = isMasenko ? p : (p - 0.24) / 0.76;
+          const reach = a.len * Math.min(1, bp * 3.8);
+          const ex = a.x + a.facing * reach;
+          const w = (isMasenko ? 22 : 34) * (1 - bp * 0.45);
+          ctx.strokeStyle = cOuter; ctx.lineWidth = w;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
+          ctx.strokeStyle = cMid; ctx.lineWidth = w * 0.62;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = w * 0.28;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
+          if (!isMasenko) {
+            ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 2.5;
+            for (let s = 0; s < 8; s++) {
+              const ang = (Math.PI * 2 * s) / 8 + bp * 4;
+              ctx.beginPath();
+              ctx.moveTo(a.x + Math.cos(ang) * 10, a.y + Math.sin(ang) * 10);
+              ctx.lineTo(a.x + Math.cos(ang) * (w * 1.15), a.y + Math.sin(ang) * (w * 1.15));
+              ctx.stroke();
+            }
+          }
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(a.x, a.y, w * 0.68, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ex, a.y, w * 0.88, 0, Math.PI * 2); ctx.fill();
+        }
       } else if (a.type === "beam_makanko") {
         const reach = a.len * Math.min(1, p * 3.2);
         const ex = a.x + a.facing * reach;
@@ -1190,19 +1334,110 @@
         }
         ctx.stroke();
       } else if (a.type === "solar_flare") {
-        const maxR = 210 * p + 20;
-        const grad = ctx.createRadialGradient(a.x, a.y, 4, a.x, a.y, maxR);
-        grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(0.35, "rgba(254,240,138,0.85)");
-        grad.addColorStop(1, "rgba(250,204,21,0)");
-        ctx.fillStyle = grad;
-        ctx.beginPath(); ctx.arc(a.x, a.y, maxR, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 3;
-        for (let r = 0; r < 12; r++) {
-          const ang = (Math.PI * 2 * r) / 12 + p * 0.5;
+        if (p < 0.22) {
+          // Phase 1: Forehead golden glint
+          const r = 6 + (p / 0.22) * 26;
+          ctx.fillStyle = "#fef08a";
+          ctx.beginPath(); ctx.arc(a.x, a.y - 24, r * 0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(a.x - r, a.y - 24); ctx.lineTo(a.x + r, a.y - 24); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(a.x, a.y - 24 - r); ctx.lineTo(a.x, a.y - 24 + r); ctx.stroke();
+        } else {
+          // Phase 2 & 3: 16-ray blinding sun + sparkle particles
+          const fp = (p - 0.22) / 0.78;
+          const maxR = 230 * Math.min(1, fp * 1.6) + 24;
+          const grad = ctx.createRadialGradient(a.x, a.y, 4, a.x, a.y, maxR);
+          grad.addColorStop(0, "#ffffff");
+          grad.addColorStop(0.35, "rgba(254,240,138,0.9)");
+          grad.addColorStop(1, "rgba(250,204,21,0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(a.x, a.y, maxR, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 3.2;
+          for (let r = 0; r < 16; r++) {
+            const ang = (Math.PI * 2 * r) / 16 + fp * 0.4;
+            ctx.beginPath();
+            ctx.moveTo(a.x + Math.cos(ang) * 14, a.y + Math.sin(ang) * 14);
+            ctx.lineTo(a.x + Math.cos(ang) * maxR, a.y + Math.sin(ang) * maxR);
+            ctx.stroke();
+          }
+        }
+      } else if (a.type === "kaioken_punch") {
+        // Crimson dash streaks + jagged red-white starburst at endX
+        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4;
+        for (let k = -2; k <= 2; k++) {
           ctx.beginPath();
-          ctx.moveTo(a.x + Math.cos(ang) * 18, a.y + Math.sin(ang) * 18);
-          ctx.lineTo(a.x + Math.cos(ang) * maxR, a.y + Math.sin(ang) * maxR);
+          ctx.moveTo(a.x, a.y + k * 9);
+          ctx.lineTo(a.endX + a.facing * 26, a.y + k * 9);
+          ctx.stroke();
+        }
+        if (p >= 0.22) {
+          const ip = (p - 0.22) / 0.78;
+          const ix = a.endX + a.facing * 42;
+          const rad = 22 + ip * 44;
+          ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 4.5 * (1 - ip * 0.5);
+          for (let s = 0; s < 10; s++) {
+            const ang = (Math.PI * 2 * s) / 10;
+            ctx.beginPath();
+            ctx.moveTo(ix + Math.cos(ang) * 8, a.y + Math.sin(ang) * 8);
+            ctx.lineTo(ix + Math.cos(ang) * rad, a.y + Math.sin(ang) * rad);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(ix, a.y, 14 * (1 - ip * 0.5), 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (a.type === "spirit_charge") {
+        // Overhead growing Spirit Bomb + rising blue energy motes + ground dust
+        const orbY = a.y - 54;
+        const r = 6 + p * 34;
+        ctx.fillStyle = "rgba(226,232,240,0.45)";
+        ctx.beginPath(); ctx.ellipse(a.x - 16 - p * 18, a.y + 30, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(a.x + 16 + p * 18, a.y + 30, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+        for (let k = 0; k < 6; k++) {
+          const mx = a.x + Math.sin(k * 1.3 + p * 6) * (36 * (1 - p * 0.6));
+          const my = a.y + 20 - p * 74 - k * 5;
+          ctx.fillStyle = "#7dd3fc"; ctx.beginPath(); ctx.arc(mx, my, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        const g = ctx.createRadialGradient(a.x, orbY, 2, a.x, orbY, r * 1.45);
+        g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, "#38bdf8"); g.addColorStop(1, "rgba(14,165,233,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a.x, orbY, r * 1.45, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(a.x, orbY, r * 1.25, r * 0.4, p * 8, 0, Math.PI * 2); ctx.stroke();
+      } else if (a.type === "spirit_explode") {
+        const r = 20 + p * a.maxR;
+        const g = ctx.createRadialGradient(a.x, a.y, 4, a.x, a.y, r);
+        g.addColorStop(0, "#ffffff"); g.addColorStop(0.4, "rgba(56,189,248,0.85)"); g.addColorStop(1, "rgba(14,165,233,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#bae6fd"; ctx.lineWidth = 5 * (1 - p);
+        ctx.beginPath(); ctx.arc(a.x, a.y, r * 0.85, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#78350f";
+        for (let k = 0; k < 6; k++) {
+          const ang = -Math.PI + (Math.PI * k) / 5;
+          const rx = a.x + Math.cos(ang) * r * 0.75;
+          const ry = a.y + Math.sin(ang) * r * 0.55;
+          ctx.fillRect(rx - 4, ry - 4, 8, 8);
+        }
+      } else if (a.type === "teleport_strike") {
+        // Vanish rings -> diagonal cyan streak -> reappear rings + impact burst
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(a.fromX, a.fromY, 24 * (1 - p * 0.4), 8, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 5 * (1 - p);
+        ctx.beginPath(); ctx.moveTo(a.fromX, a.fromY); ctx.lineTo(a.toX, a.toY); ctx.stroke();
+        if (p >= 0.35) {
+          const ip = (p - 0.35) / 0.65;
+          const hx = a.toX + a.facing * 42;
+          ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(hx, a.toY, 12 + ip * 36, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(hx, a.toY, 10 * (1 - ip), 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (a.type === "shield_activate" || a.type === "shield_shatter") {
+        const isShatter = a.type === "shield_shatter";
+        ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;
+        for (let k = 0; k < 8; k++) {
+          const ang = (Math.PI * 2 * k) / 8 + p * 2;
+          const d0 = isShatter ? 36 + p * 46 : 64 * (1 - p) + 32;
+          ctx.beginPath();
+          ctx.moveTo(a.x + Math.cos(ang) * d0, a.y + Math.sin(ang) * d0);
+          ctx.lineTo(a.x + Math.cos(ang) * (d0 + 10), a.y + Math.sin(ang) * (d0 + 10));
           ctx.stroke();
         }
       } else if (a.type === "heal_pillar") {

@@ -106,9 +106,9 @@
     .db-dot.owned { background: radial-gradient(circle at 35% 35%, #fde047, #ea580c); color: #450a0a; }
     @media (max-width: 640px) {
       .nro-char-frame { min-width: 165px; padding: 4px 6px; }
-      .nro-skill-slot { width: 38px; height: 38px; font-size: 8px; }
-      .nro-bean-circle { width: 46px; height: 46px; font-size: 11px; }
-      .nro-fly-btn { right: 66px; width: 38px; height: 38px; }
+      .nro-skill-slot { width: 34px; height: 34px; font-size: 7px; }
+      .nro-bean-circle { width: 44px; height: 44px; font-size: 11px; }
+      .nro-fly-btn { right: 62px; width: 36px; height: 36px; }
     }
   </style>
 </head>
@@ -165,13 +165,16 @@
   <div id="toastBanner" class="toast-banner"></div>
   <div id="touchPad" class="touch-pad"><div id="touchKnob" class="touch-knob"></div></div>
 
-  <!-- NRO Bottom-Left 5 Skill Slots (Đấm, Chưởng, Chiêu 3 Tộc, Tuyệt Chiêu 4, Tụ KI) -->
+  <!-- NRO Bottom-Left Skill Slots (up to 7 Class Skills + Tụ KI) -->
   <div class="nro-skill-bar">
-    <button class="nro-skill-slot sel" id="skPunch"><span style="font-size:15px">💥</span><span id="sk1Lbl">Đấm</span><span class="nro-skill-key">[J/1]</span></button>
-    <button class="nro-skill-slot" id="skBlast"><span style="font-size:15px">🌀</span><span id="sk2Lbl">Chưởng</span><span class="nro-skill-key">[K/2]</span></button>
-    <button class="nro-skill-slot" id="skSpec1"><span style="font-size:15px">✨</span><span id="sk3Lbl">Đặc biệt</span><span class="nro-skill-key">[L/3]</span></button>
-    <button class="nro-skill-slot" id="skSpec2"><span style="font-size:15px">☄</span><span id="sk4Lbl">Tối thượng</span><span class="nro-skill-key">[U/4]</span></button>
-    <button class="nro-skill-slot" id="skCharge"><span style="font-size:15px">🔥</span><span>Tụ KI</span><span class="nro-skill-key">[R/5]</span></button>
+    <button class="nro-skill-slot sel" id="skPunch"><span style="font-size:14px">👊</span><span id="sk1Lbl">Dragon</span><span class="nro-skill-key">[J/1]</span></button>
+    <button class="nro-skill-slot" id="skBlast"><span style="font-size:14px">🌀</span><span id="sk2Lbl">Kame</span><span class="nro-skill-key">[K/2]</span></button>
+    <button class="nro-skill-slot" id="skSpec1"><span style="font-size:14px">☀</span><span id="sk3Lbl">Thái</span><span class="nro-skill-key">[L/3]</span></button>
+    <button class="nro-skill-slot" id="skSpec2"><span style="font-size:14px">🔥</span><span id="sk4Lbl">Kaioken</span><span class="nro-skill-key">[U/4]</span></button>
+    <button class="nro-skill-slot" id="skSpec3"><span style="font-size:14px">🌐</span><span id="sk5Lbl">KênhKhi</span><span class="nro-skill-key">[I/5]</span></button>
+    <button class="nro-skill-slot" id="skSpec4"><span style="font-size:14px">⚡</span><span id="sk6Lbl">DịchCh</span><span class="nro-skill-key">[O/6]</span></button>
+    <button class="nro-skill-slot" id="skSpec5"><span style="font-size:14px">🛡</span><span id="sk7Lbl">Khiên</span><span class="nro-skill-key">[P/7]</span></button>
+    <button class="nro-skill-slot" id="skCharge"><span style="font-size:14px">💠</span><span>Tụ KI</span><span class="nro-skill-key">[R]</span></button>
   </div>
 
   <button class="nro-fly-btn" id="skJump">Bay<br>[Space]</button>

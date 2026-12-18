@@ -1,14 +1,14 @@
 {
-  "versionCode": 16,
-  "versionName": "4.2.1",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.2.1-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.2.1-release.apk",
-  "sha256": "1E5D99AE3FA6B523E163D7CCFCEFF1CD2CC36E38967944FC3E6EE53E8CD32539",
-  "sizeBytes": 14573509,
+  "versionCode": 17,
+  "versionName": "4.3.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.3.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.3.0-release.apk",
+  "sha256": "152F52A48DC636440E6E05909E034B89152A4E776545F04A5B20386C2229B55B",
+  "sizeBytes": 14686417,
   "changelog": [
-    "SimPC v4.2.1 — Hoạt ảnh riêng sắc nét cho từng chiêu thức & combo Đấm/Đá trong Dragon Soul:",
-    "Thêm 2 sprite nhân vật Đấm (hero_punch) & Đá (hero_kick) tách nền trong suốt sắc nét, luân phiên combo cận chiến kèm vệt chém & sóng va chạm",
-    "Hoạt ảnh vector riêng biệt cho từng chiêu: Kamejoko (tia beam xanh), Masenko (tia vàng), Antomic (cầu plasma tím-đỏ), Thái Dương Hạ San (mặt trời 12 tia + vòng choáng)",
-    "Trị Thương (cột sáng lục bảo + dấu +), Quả Cầu Kênh Khi (cầu khổng lồ nổ đa tầng), Makankosappo (tia khoan xoắn ốc kép), Biến Khỉ & Tự Phát Nổ (nổ AoE 3 tầng)"
+    "SimPC v4.3.0 — Hoàn thiện đủ 7 Skill Trái Đất với hoạt ảnh đa pha chuẩn storyboard trong Dragon Soul:",
+    "1. Đấm Dragon (10 frame sprite sheet sắc nét), 2. Chưởng Kame (tụ cầu xanh -> phóng beam cực đại -> tàn dư)",
+    "3. Thái Dương Hạ San (lóe sáng trán -> bùng nổ 16 tia vàng), 4. Đấm Kaioken (aura đỏ + lướt tốc độ + nổ gai đỏ)",
+    "5. Quả Cầu Kênh Khi (tụ cầu trên đầu + bụi đất -> ném cầu đuôi lửa -> nổ văng đá), 6. Dịch Chuyển Tức Thời (xuyên không ra sau lưng + đá choáng 2s), 7. Khiên Năng Lượng (hấp thụ 0 HP + phản xung)"
   ]
 }
