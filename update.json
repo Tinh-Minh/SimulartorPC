@@ -1,14 +1,12 @@
 {
-  "versionCode": 11,
-  "versionName": "4.0.0",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.0.0-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.0.0-release.apk",
-  "sha256": "3CF9A36A0BA4EE1DDB96DCEA4CED27B1004A7ABCE9DDD06F51F0A34FD14CF640",
-  "sizeBytes": 13444200,
+  "versionCode": 12,
+  "versionName": "4.0.1",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.0.1-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.0.1-release.apk",
+  "sha256": "8CF492237021ED8D1E66DDE3FD71BE3B32F8D753B2E36C5E42EBAD88D4C34B0C",
+  "sizeBytes": 13444812,
   "changelog": [
-    "SimPC v4.0.0 — Hệ sinh thái Cloud Supabase PostgreSQL + Bảo mật Auth 2 tầng (Tài khoản Lớn SimPC + Nick con từng game, giới hạn thiết bị & khóa phiên chống trùng)",
-    "Đồ họa nâng cấp toàn diện: Sprite nhân vật/quái/boss AI chất lượng cao cho Dragon Soul & Grand Sea; nâng cấp PokeCraft thành thế giới 3D Voxel xoay góc nhìn 360° (FPP/TPP) bằng Three.js offline + Block Atlas",
-    "Giao dịch & tiến trình End-to-End có Idempotency trên Server RPC: nạp dữ liệu v3.0.0 lên Cloud 1 chạm, sửa lỗi autosave Grand Sea và sửa lỗi phân bổ Đội hình 6 con PokeCraft",
-    "Mới: Web Admin / GM Dashboard quản lý tài khoản, cấp tiền tệ, ban/unban, thông báo & audit log tại /web/admin/"
+    "Sửa lỗi cầu nối Native Bridge (SimPcNativeBridge) khi mở 3 game Dragon Soul, Grand Sea và PokeCraft 3D trong APK SimPC",
+    "Sửa lỗi link xác thực email trỏ về localhost:3000: thêm redirect_to sang https://tinh-minh.github.io/SimulartorPC/auth-callback.html và tự mở lại app SimPC"
   ]
 }

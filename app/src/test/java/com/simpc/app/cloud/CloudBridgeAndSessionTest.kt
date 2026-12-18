@@ -52,5 +52,13 @@ class CloudBridgeAndSessionTest {
         assertFalse(allow.any { it.startsWith("rpc_admin_") })
         assertFalse(allow.contains("rpc_register_game_account"))
     }
+
+    @Test
+    fun `auth redirect url points to github pages callback and not localhost`() {
+        val url = SupabaseApiClient.DEFAULT_AUTH_REDIRECT_URL
+        assertTrue(url.startsWith("https://"))
+        assertFalse(url.contains("localhost"))
+        assertTrue(url.endsWith("auth-callback.html"))
+    }
 }
 

@@ -587,8 +587,12 @@ window.SimPcKit = (function () {
         onCloudStateLoaded(state, username);
       }
 
-      async function render(errMsg = "") {
+      async function render(errMsg = "", bridgeRetry = 0) {
         if (!hasNativeBridge()) {
+          if (window.location.hostname === "appassets.androidplatform.net" && bridgeRetry < 4) {
+            setTimeout(() => render(errMsg, bridgeRetry + 1), 100);
+            return;
+          }
           chipEl.textContent = "Browser Preview";
           bodyEl.innerHTML = `
             <p style="font-size:12px;color:#cbd5e1;margin:0 0 10px">

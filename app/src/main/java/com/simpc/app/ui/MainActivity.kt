@@ -1378,7 +1378,7 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalW
                                 }
                             }
                         )
-                        createdView.attachCloudBridge(bridge)
+                        createdView.attachCloudBridge(bridge, win.kind)
                     }
                 }
             }

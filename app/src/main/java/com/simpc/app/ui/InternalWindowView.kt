@@ -363,8 +363,9 @@ class InternalWindowView @JvmOverloads constructor(
         return true
     }
 
-    fun attachCloudBridge(bridge: SimPcCloudBridge) {
-        if (currentState?.kind != InternalWindowKind.GAME) return
+    fun attachCloudBridge(bridge: SimPcCloudBridge, kind: InternalWindowKind = InternalWindowKind.GAME) {
+        if (kind != InternalWindowKind.GAME) return
+        if (currentState != null && currentState?.kind != InternalWindowKind.GAME) return
         if (cloudBridge == null) {
             cloudBridge = bridge
             bridge.attachTo(binding.internalWebView)

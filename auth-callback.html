@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xác Thực SimPC Account</title>
+  <style>
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: #080c14; color: #e2e8f0;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 20px; text-align: center;
+    }
+    .card {
+      background: #0f172a; border: 1px solid #1e293b;
+      border-radius: 14px; padding: 24px; max-width: 440px; width: 100%;
+    }
+    h2 { margin-top: 0; color: #38bdf8; }
+    .btn {
+      display: inline-block; margin-top: 14px;
+      background: #10b981; color: #05120d; font-weight: 700;
+      text-decoration: none; padding: 12px 20px; border-radius: 10px;
+    }
+    .muted { font-size: 13px; color: #94a3b8; line-height: 1.5; }
+    .err { color: #f87171; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 id="title">Đang xác thực SimPC Account...</h2>
+    <p id="msg" class="muted">Hệ thống đang chuyển bạn về ứng dụng SimPC trên điện thoại.</p>
+    <a id="btnOpenApp" class="btn" href="com.simpc.app://auth-callback">🚀 Mở Ứng Dụng SimPC</a>
+  </div>
+  <script>
+    (function () {
+      const hash = window.location.hash || "";
+      const search = window.location.search || "";
+      const params = new URLSearchParams(hash.replace(/^#/, "") || search.replace(/^\?/, ""));
+      const errDesc = params.get("error_description") || params.get("error");
+      const titleEl = document.getElementById("title");
+      const msgEl = document.getElementById("msg");
+      const btn = document.getElementById("btnOpenApp");
+
+      if (errDesc) {
+        titleEl.textContent = "Xác thực không thành công";
+        titleEl.style.color = "#ef4444";
+        msgEl.className = "muted err";
+        msgEl.textContent = errDesc;
+        return;
+      }
+
+      const target = "com.simpc.app://auth-callback" + (hash || search);
+      btn.href = target;
+      titleEl.textContent = "✅ Đã xác thực Email SimPC!";
+      msgEl.textContent = "Tài khoản của bạn đã sẵn sàng. Bấm nút bên dưới để mở lại app SimPC hoặc tự đăng nhập trong app.";
+      setTimeout(function () {
+        window.location.href = target;
+      }, 350);
+    })();
+  </script>
+</body>
+</html>
+

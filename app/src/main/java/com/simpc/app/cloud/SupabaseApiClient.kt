@@ -10,6 +10,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
 sealed class ApiOutcome<out T> {
     data class Ok<T>(val data: T) : ApiOutcome<T>()
@@ -24,13 +25,24 @@ class SupabaseApiClient(private val sessionStore: MasterSessionStore) {
 
     private val refreshMutex = Mutex()
 
-    suspend fun signUp(email: String, password: String, displayName: String): ApiOutcome<MasterSessionState> =
+    suspend fun signUp(
+        email: String,
+        password: String,
+        displayName: String,
+        redirectTo: String = DEFAULT_AUTH_REDIRECT_URL
+    ): ApiOutcome<MasterSessionState> =
         withContext(Dispatchers.IO) {
+            val encodedRedirect = URLEncoder.encode(redirectTo, "UTF-8")
             val body = JSONObject()
                 .put("email", email.trim())
                 .put("password", password)
                 .put("data", JSONObject().put("display_name", displayName.trim()))
-            val res = httpPost("${SupabaseConfig.URL}/auth/v1/signup", body.toString(), null, null)
+            val res = httpPost(
+                "${SupabaseConfig.URL}/auth/v1/signup?redirect_to=$encodedRedirect",
+                body.toString(),
+                null,
+                null
+            )
             parseAuthResponse(res, email.trim(), isSignUp = true)
         }
 
@@ -43,10 +55,14 @@ class SupabaseApiClient(private val sessionStore: MasterSessionStore) {
             parseAuthResponse(res, email.trim(), isSignUp = false)
         }
 
-    suspend fun sendPasswordReset(email: String, redirectTo: String = "com.simpc.app://auth-callback"): ApiOutcome<Unit> =
+    suspend fun sendPasswordReset(
+        email: String,
+        redirectTo: String = DEFAULT_AUTH_REDIRECT_URL
+    ): ApiOutcome<Unit> =
         withContext(Dispatchers.IO) {
+            val encodedRedirect = URLEncoder.encode(redirectTo, "UTF-8")
             val body = JSONObject().put("email", email.trim())
-            val res = httpPost("${SupabaseConfig.URL}/auth/v1/recover?redirect_to=$redirectTo", body.toString(), null, null)
+            val res = httpPost("${SupabaseConfig.URL}/auth/v1/recover?redirect_to=$encodedRedirect", body.toString(), null, null)
             if (res.first in 200..299) ApiOutcome.Ok(Unit)
             else extractHttpError(res.first, res.second)
         }
@@ -262,6 +278,8 @@ class SupabaseApiClient(private val sessionStore: MasterSessionStore) {
     }
 
     companion object {
+        const val DEFAULT_AUTH_REDIRECT_URL = "https://tinh-minh.github.io/SimulartorPC/auth-callback.html"
+
         val BRIDGE_GAME_RPC_ALLOWLIST = setOf(
             "rpc_ds_create_character",
             "rpc_ds_spend_tn",
