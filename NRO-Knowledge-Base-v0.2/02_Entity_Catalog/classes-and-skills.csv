@@ -1,0 +1,23 @@
+skill_code,planet_class,name,role_type,unlock_sm_req,max_level,lv1_power_pct,lv7_power_pct,ki_cost_base,cooldown_ms,range_px,book_cost_gold,evidence_status,notes
+SK-TD-01,Trái Đất,Dragon,MELEE,0,7,100,190,4,350,95,0,REPORTED+PROPOSED_DESIGN,Đấm cận chiến cơ bản của Trái Đất
+SK-TD-02,Trái Đất,Kamejoko,RANGED_KI,5000,7,150,310,22,1200,520,5000,REPORTED+PROPOSED_DESIGN,Chưởng tia KI tầm xa đặc trưng
+SK-TD-03,Trái Đất,Thái Dương Hạ San,CC_STUN,30000,7,0,0,120,18000,260,25000,REPORTED+PROPOSED_DESIGN,Làm choáng quái/Boss 2.5s–5.5s quanh bản thân
+SK-TD-04,Trái Đất,Quả Cầu Kênh Khi,AOE_NUKE,250000,7,420,860,320,25000,380,250000,REPORTED+PROPOSED_DESIGN,Sát thương diện rộng cực lớn
+SK-TD-05,Trái Đất,Kaioken,BUFF_DMG,50000,7,115,155,40,8000,0,40000,PROPOSED_DESIGN,Tăng sát thương đấm/chưởng nhưng tốn HP theo giây
+SK-TD-06,Trái Đất,Khiên Năng Lượng,DEF_SHIELD,150000,7,100,100,180,22000,0,120000,PROPOSED_DESIGN,Miễn nhiễm hoặc giảm 80% sát thương nhận trong vài giây
+SK-TD-07,Trái Đất,Dịch Chuyển Tức Thời,UTILITY,500000,7,0,0,90,12000,900,350000,PROPOSED_DESIGN,Áp sát mục tiêu ngay lập tức
+SK-NM-01,Namếc,Demon,MELEE,0,7,100,185,4,350,95,0,REPORTED+PROPOSED_DESIGN,Đấm cận chiến cơ bản của Namếc
+SK-NM-02,Namếc,Masenko,RANGED_KI,5000,7,145,295,20,1150,500,5000,REPORTED+PROPOSED_DESIGN,Chưởng KI tầm xa của Namếc
+SK-NM-03,Namếc,Trị Thương,HEAL,25000,7,20,55,75,9000,240,20000,REPORTED+PROPOSED_DESIGN,Hồi HP cho bản thân & đồng đội/đệ tử quanh vùng
+SK-NM-04,Namếc,Makankosappo,PIERCE_KI,200000,7,360,760,260,18000,600,200000,REPORTED+PROPOSED_DESIGN,Tia xoắn xuyên giáp cực mạnh
+SK-NM-05,Namếc,Đẻ Trứng,SUMMON,150000,7,0,0,220,30000,0,150000,PROPOSED_DESIGN,Triệu hồi trợ thủ phụ chiến
+SK-NM-06,Namếc,Liên Hoàn,MULTI_HIT,60000,7,125,235,35,2800,180,55000,PROPOSED_DESIGN,Combo liên tục tốc độ cao
+SK-NM-07,Namếc,Khiên Năng Lượng,DEF_SHIELD,150000,7,100,100,180,22000,0,120000,PROPOSED_DESIGN,Giáp bảo vệ toàn thân
+SK-XD-01,Xayda,Galick,MELEE,0,7,108,205,5,360,95,0,REPORTED+PROPOSED_DESIGN,Đấm uy lực cao nhất trong 3 tộc
+SK-XD-02,Xayda,Antomic,RANGED_KI,5000,7,155,320,24,1250,520,5000,REPORTED+PROPOSED_DESIGN,Cầu năng lượng tầm xa
+SK-XD-03,Xayda,Biến Khỉ,TRANSFORM,120000,7,130,200,200,45000,0,120000,REPORTED+PROPOSED_DESIGN,Biến khỉ khổng lồ tăng mạnh HP & SĐ trong 30s–75s
+SK-XD-04,Xayda,Tái Tạo Năng Lượng,SELF_HEAL,40000,7,25,70,100,16000,0,35000,PROPOSED_DESIGN,Tự hồi đầy dần HP & KI
+SK-XD-05,Xayda,Tự Phát Nổ,SUICIDE_AOE,400000,7,500,1100,300,35000,360,300000,PROPOSED_DESIGN,Dồn toàn bộ HP thành sát thương nổ diện rộng
+SK-XD-06,Xayda,Huýt Sáo,BUFF_HP,80000,7,15,45,90,20000,250,70000,PROPOSED_DESIGN,Tăng % HP tối đa cho bản thân & đồng minh
+SK-XD-07,Xayda,Khiên Năng Lượng,DEF_SHIELD,150000,7,100,100,180,22000,0,120000,PROPOSED_DESIGN,Giáp bảo vệ toàn thân
+

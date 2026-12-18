@@ -1,0 +1,15 @@
+npc_code,name,map_codes,role,menu_services,evidence_status,notes
+NPC-001,Rương Đồ & Cây Đậu Thần,MAP-001;MAP-003;MAP-004,Storage & Recovery,"Mở Rương Đồ (Cất/Rút trang bị); Thu hoạch Đậu Thần; Nâng cấp Cây Đậu Thần bằng Vàng",REPORTED+PROPOSED_DESIGN,Có tại nhà mỗi người chơi
+NPC-002,Ông Gohan / Moori / Paragus,MAP-001;MAP-003;MAP-004,Starter Quest & Heal,"Nhận/Trả nhiệm vụ chính tuyến đầu; Hồi phục miễn phí khi mới tạo nhân vật",PROPOSED_DESIGN,Gắn theo 3 hành tinh
+NPC-003,Bunma / Dende / Appule,MAP-002;MAP-003;MAP-004,Basic Shop,"Mua Áo/Quần/Găng/Giày/Rađa sơ cấp; Mua Sách kỹ năng cơ bản",PROPOSED_DESIGN,Shop Vàng tại làng
+NPC-004,Quy Lão Kame / Trưởng Lão Guru / Vua Vegeta,MAP-007;MAP-003;MAP-004,Quest & Clan,"Nhận nhiệm vụ trung cấp; Thành lập Bang Hội; Đổi điểm sự kiện",REPORTED+PROPOSED_DESIGN,Đảo Kame là trung tâm chung
+NPC-005,Bò Mộng,MAP-007,Daily Quests & Achievements,"Nhận nhiệm vụ hàng ngày (Dễ/Khó/Siêu Khó); Nhận thưởng thành tựu Ngọc Hồng",REPORTED+PROPOSED_DESIGN,Giảm thời gian nở Trứng Mabu
+NPC-006,Bà Hạt Mít,MAP-007,Upgrade & Forge,"Đập Sao Pha Lê; Ép Sao Pha Lê vào lỗ; Nâng cấp trang bị; Mở khóa chỉ số tiềm năng",REPORTED+PROPOSED_DESIGN,Menu chế tác/cường hóa chính
+NPC-007,Santa,MAP-007,Premium & Costume Shop,"Bán Cải trang, Bông Tai Porata, Vật phẩm bay, Bùa x2 TNSM bằng Ngọc",REPORTED+PROPOSED_DESIGN,Shop Ngọc & Sự kiện
+NPC-008,Thần Mèo Karin,MAP-010,Mid-Game Trial & Training,"Nhận nhiệm vụ leo Tháp Karin; Bán Bùa & Đậu dự phòng",REPORTED+PROPOSED_DESIGN,Cửa mở lên Thượng Đế
+NPC-009,Thượng Đế,MAP-010,High-Tier Quest & Instance,"Kiểm tra SM để mở khóa Hành tinh Kaio; Vào phó bản đặc biệt",REPORTED+PROPOSED_DESIGN,Thần Điện
+NPC-010,Thần Vũ Trụ,MAP-012,Power Cap Unlocker,"Mở giới hạn Sức Mạnh nhân vật & Đệ tử",REPORTED+PROPOSED_DESIGN,Hành Tinh Kaio
+NPC-011,Whis,MAP-012,Endgame Cap & Craft,"Mở giới hạn cấp Thần; Ghép trang bị Hủy Diệt",REPORTED+PROPOSED_DESIGN,Hành Tinh Kaio
+NPC-012,Tapion,MAP-015,Boss Event Guide,"Hướng dẫn & tính công trạng hoạt động Hirudegarn",REPORTED+PROPOSED_DESIGN,Thành Phố Vegeta
+NPC-013,Rồng Thần,ALL,Wish System,"Triệu hồi khi đủ 7 Ngọc Rồng 1★–7★ (chọn 1 trong 4 điều ước)",REPORTED+PROPOSED_DESIGN,Cooldown triệu hồi theo quy định server
+

@@ -45,6 +45,12 @@ class CloudBridgeAndSessionTest {
     fun `game bridge rpc allowlist excludes all admin functions and includes game rpcs`() {
         val allow = SupabaseApiClient.BRIDGE_GAME_RPC_ALLOWLIST
         assertTrue(allow.contains("rpc_ds_claim_rewards"))
+        assertTrue(allow.contains("rpc_ds_upgrade_bean_tree"))
+        assertTrue(allow.contains("rpc_ds_learn_or_upgrade_skill"))
+        assertTrue(allow.contains("rpc_ds_disciple_action"))
+        assertTrue(allow.contains("rpc_ds_socket_star"))
+        assertTrue(allow.contains("rpc_ds_ext_gear_action"))
+        assertTrue(allow.contains("rpc_ds_advance_quest"))
         assertTrue(allow.contains("rpc_gs_roll_fruit"))
         assertTrue(allow.contains("rpc_pc_apply_world_edits"))
         assertTrue(allow.contains("rpc_import_legacy_save"))

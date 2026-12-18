@@ -1,0 +1,20 @@
+map_code,name,planet_group,is_safe_zone,width_px,ground_y_px,max_zones,req_sm,req_quest_code,connected_portals,evidence_status,notes
+MAP-001,Nhà Ông Gohan,Trái Đất,true,1200,330,1,0,,"MAP-002",REPORTED+PROPOSED_DESIGN,Điểm khởi sinh tộc Trái Đất; chứa Rương đồ & Cây Đậu Thần
+MAP-002,Làng Aru,Trái Đất,true,1600,330,15,0,,"MAP-001,MAP-005,MAP-007",REPORTED+PROPOSED_DESIGN,An toàn; có NPC Bunma & Quy Lão sự kiện
+MAP-003,Làng Mori,Namếc,true,1600,330,15,0,,"MAP-006,MAP-007",REPORTED+PROPOSED_DESIGN,Điểm khởi sinh tộc Namếc; có NPC Dende & Rương đồ
+MAP-004,Làng Kakarot,Xayda,true,1600,330,15,0,,"MAP-008,MAP-007",REPORTED+PROPOSED_DESIGN,Điểm khởi sinh tộc Xayda; có NPC Appule & Rương đồ
+MAP-005,Rừng Bamboo,Trái Đất,false,1800,330,15,1500,,"MAP-002,MAP-009",REPORTED+PROPOSED_DESIGN,Map quái sơ cấp Trái Đất
+MAP-006,Thung Lũng Namếc,Namếc,false,1800,330,15,1500,,"MAP-003,MAP-009",REPORTED+PROPOSED_DESIGN,Map quái sơ cấp Namếc
+MAP-007,Đảo Kame,Trung Tâm,true,1800,330,20,5000,,"MAP-002,MAP-003,MAP-004,MAP-010,MAP-013",REPORTED+PROPOSED_DESIGN,Khu giao thương trung tâm; Quy Lão & Tàu vũ trụ
+MAP-008,Núi Appule,Xayda,false,1800,330,15,1500,,"MAP-004,MAP-009",REPORTED+PROPOSED_DESIGN,Map quái sơ cấp Xayda
+MAP-009,Đông Karin,Trung Tâm,false,2000,330,15,15000,Q-004,"MAP-005,MAP-006,MAP-008,MAP-011",REPORTED+PROPOSED_DESIGN,Chân Tháp Karin; lối lên Thần Mèo
+MAP-010,Tháp Karin & Thần Điện,Trung Tâm,true,1400,330,10,50000,Q-006,"MAP-009,MAP-012",REPORTED+PROPOSED_DESIGN,Có Thần Mèo & Thượng Đế; cửa sang Hành tinh Kaio
+MAP-011,Rừng Đá,Trung Tâm,false,2000,330,15,40000,Q-005,"MAP-009,MAP-013",REPORTED+PROPOSED_DESIGN,Nơi xuất hiện Broly / Super Broly
+MAP-012,Hành Tinh Kaio,Thần Giới,true,1500,330,10,150000,Q-009,"MAP-010,MAP-017",REPORTED+PROPOSED_DESIGN,Có Thần Vũ Trụ & Whis; mở giới hạn SM
+MAP-013,Thung Lũng Nappa,Hành Tinh Fide,false,2200,330,20,120000,Q-008,"MAP-007,MAP-014",REPORTED+PROPOSED_DESIGN,Khu săn Kuku / Mập Đầu Đinh / Rambo
+MAP-014,Vực Cấm,Hành Tinh Fide,false,2200,330,20,450000,Q-011,"MAP-013,MAP-015",REPORTED+PROPOSED_DESIGN,Khu săn Tiểu Đội Sát Thủ
+MAP-015,Thành Phố Vegeta,Tương Lai,false,2400,330,20,1500000,Q-013,"MAP-014,MAP-016",REPORTED+PROPOSED_DESIGN,Nơi xuất hiện Fide / Hirudegarn (Tapion)
+MAP-016,Hành Tinh Cold,Tương Lai,false,2400,330,20,12000000,Q-016,"MAP-015,MAP-018",PROPOSED_DESIGN,Quái cấp cao rơi đồ Thần Linh
+MAP-017,Võ Đài Đại Hội,Thần Giới,true,1400,330,10,50000,,"MAP-012",REPORTED+PROPOSED_DESIGN,Đấu trường PK / Đại hội võ thuật
+MAP-018,Đấu Trường Vũ Trụ,Vũ Trụ,false,2400,330,15,50000000,Q-018,"MAP-016",PROPOSED_DESIGN,Endgame Boss Hủy Diệt & săn Ngọc Rồng
+

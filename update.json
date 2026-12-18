@@ -1,14 +1,15 @@
 {
-  "versionCode": 14,
-  "versionName": "4.1.0",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.1.0-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.1.0-release.apk",
-  "sha256": "893918A964D43138FCA2C11194BA80F4A1BFC9FECBFC5F75FC53136785D33395",
-  "sizeBytes": 14434420,
+  "versionCode": 15,
+  "versionName": "4.2.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.2.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.2.0-release.apk",
+  "sha256": "2C1137D41C8B3280418CBF556003D6FA06225883B292CD3D36C097457B437DFD",
+  "sizeBytes": 14440228,
   "changelog": [
-    "SimPC v4.1.0 — Nâng cấp đồ họa cả 3 game sát chuẩn game gốc theo ảnh mẫu:",
-    "PokeCraft 3D (Cobblemon): đồng cỏ hoa dại 3D, linh thú multi-part chi tiết (vây/cổ/mai/sừng/cánh) và Battle HUD Cobblemon trực tiếp trong cảnh 3D (Top HP bars + 2x2 Fight/Switch/Catch/Run + Log + Hotbar)",
-    "Dragon Soul (Ngọc Rồng Online): cảnh Namek parallax nhà Capsule + khung chỉ số xanh lá/cam góc trên trái + 4 ô chiêu viền cam + nút Đậu Thần hình tròn + Đệ tử đi theo & hào quang SSJ",
-    "Grand Sea 3D (Blox Fruits): nâng cấp thành thế giới 3D góc nhìn thứ 3 trên nền Three.js với nhân vật R6 cầm kiếm, 5 đảo tường thành 3D, thuyền buồm 3D và HUD Health/Energy + [1] Melee/[2] Fruit/[3] Sword/[4] Boat + Bảng chiêu thức"
+    "SimPC v4.2.0 — Nâng cấp toàn diện Dragon Soul (Ngọc Rồng Online) theo bộ thiết kế NRO v0.2 + Supabase 0007:",
+    "18 bản đồ liên hoàn (Trái Đất, Namek, Xayda & Tương Lai) cùng hệ thống cổng chuyển map và mở khóa theo Sức Mạnh",
+    "3 hệ kỹ năng chuẩn (Trái Đất, Namek, Xayda) Lv.1–7 với 5 ô chiêu + thanh Tụ KI, tính TNSM thực theo từng đòn đánh & mức chênh lệch SM",
+    "Đệ tử 4 chế độ AI (Đi theo/Bảo vệ/Tấn công/Về nhà), thể lực, hợp thể Bông tai Porata + Cây Đậu Thần Lv.1–10",
+    "Trang bị 6+1 ô (Áo, Quần, Găng, Giày, Rada, Cải trang, Bay), Rương đồ tại nhà, Ép sao pha lê Bà Hạt Mít & Chuỗi 20 nhiệm vụ chính tuyến"
   ]
 }

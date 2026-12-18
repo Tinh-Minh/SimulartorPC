@@ -1,0 +1,26 @@
+item_code,category,slot,name,planet_req,sm_req,base_hp,base_ki,base_atk,base_def,options_summary,currency,price,tradable,evidence_status
+IT-AO-01,EQUIP,ao,Áo Vải Thô,ALL,0,180,0,0,8,"+HP,+Giáp",GOLD,300,true,PROPOSED_DESIGN
+IT-AO-02,EQUIP,ao,Áo Giáp Chiến,ALL,15000,1800,0,0,65,"+HP,+Giáp",GOLD,4500,true,PROPOSED_DESIGN
+IT-AO-03,EQUIP,ao,Áo Thần Linh,ALL,1500000,18000,2000,0,320,"+HP,+Giáp,+15% TNSM",DROP_BOSS,0,true,PROPOSED_DESIGN
+IT-AO-04,EQUIP,ao,Áo Hủy Diệt,ALL,40000000,55000,8000,0,900,"+HP,+Giáp,+Set Kích Hoạt",CRAFT,0,false,PROPOSED_DESIGN
+IT-QN-01,EQUIP,quan,Quần Vải Thô,ALL,0,220,0,0,4,"+HP",GOLD,300,true,PROPOSED_DESIGN
+IT-QN-02,EQUIP,quan,Quần Giáp Chiến,ALL,15000,2400,0,0,35,"+HP",GOLD,4500,true,PROPOSED_DESIGN
+IT-QN-03,EQUIP,quan,Quần Thần Linh,ALL,1500000,28000,0,0,180,"+HP,+10% Hút HP",DROP_BOSS,0,true,PROPOSED_DESIGN
+IT-GA-01,EQUIP,gang,Găng Da,ALL,0,0,0,32,0,"+SĐ",GOLD,400,true,PROPOSED_DESIGN
+IT-GA-02,EQUIP,gang,Găng Hoàng Kim,ALL,25000,0,0,360,0,"+SĐ",GOLD,6500,true,PROPOSED_DESIGN
+IT-GA-03,EQUIP,gang,Găng Thần Linh,ALL,1500000,0,0,3200,0,"+SĐ,+5% Chí mạng",DROP_BOSS,0,true,PROPOSED_DESIGN
+IT-GI-01,EQUIP,giay,Giày Nhựa,ALL,0,0,180,0,3,"+KI",GOLD,300,true,PROPOSED_DESIGN
+IT-GI-02,EQUIP,giay,Giày Chiến Binh,ALL,15000,0,1800,0,28,"+KI,+Tốc độ",GOLD,4200,true,PROPOSED_DESIGN
+IT-GI-03,EQUIP,giay,Giày Thần Linh,ALL,1500000,0,22000,0,140,"+KI,+10% Hút KI",DROP_BOSS,0,true,PROPOSED_DESIGN
+IT-RD-01,EQUIP,rada,Rađa Dò Chiến Lực,ALL,0,250,250,45,15,"+Chí mạng +2%",GOLD,1200,true,PROPOSED_DESIGN
+IT-RD-02,EQUIP,rada,Rađa Cấp 12 (VIP),ALL,100000,5200,5200,720,120,"+Chí mạng +8%,+15% SĐ",GOLD,28000,true,PROPOSED_DESIGN
+IT-CT-01,COSTUME,ct,Cải Trang Chiến Binh,ALL,0,1500,1500,250,40,"+50% TNSM,+10% SĐ",GEM,25,false,REPORTED+PROPOSED_DESIGN
+IT-CT-02,COSTUME,ct,Cải Trang Thần Vũ Trụ,ALL,0,12000,12000,1800,280,"+150% TNSM,+25% SĐ,+Kháng lạnh",GEM,90,false,REPORTED+PROPOSED_DESIGN
+IT-FLY-01,MOUNT,bay,Cân Đẩu Vân,ALL,0,500,500,0,0,"Hồi 5% KI/s khi bay",GEM,15,false,REPORTED+PROPOSED_DESIGN
+IT-BEAN-01..10,CONSUMABLE,bag,Đậu Thần (Cấp 1 đến Cấp 10),ALL,0,0,0,0,0,"Hồi theo bậc cấp độ cây đậu",GOLD,0,false,REPORTED+PROPOSED_DESIGN
+IT-SPL-01,UPGRADE,bag,Sao Pha Lê Đỏ/Xanh/Vàng/Tím,ALL,0,0,0,0,0,"Ép lỗ trang bị: +5% SĐ hoặc +5% HP/KI/Hút",DROP_MOB,0,true,PROPOSED_DESIGN
+IT-BUA-01,BUFF,auto,Bùa Trí Tuệ / Mạnh Mẽ / Da Trâu,ALL,0,0,0,0,0,"x2 TNSM hoặc +100% SĐ trong 1 giờ",GEM,5,false,PROPOSED_DESIGN
+IT-POR-01,SPECIAL,bag,Bông Tai Porata,ALL,150000,0,0,0,0,"Hợp thể với Đệ Tử cộng dồn chỉ số",GEM,50,false,PROPOSED_DESIGN
+IT-EGG-01,SPECIAL,bag,Quả Trứng Mabu,ALL,0,0,0,0,0,"Ấp nở ra Đệ Tử Mabu",DROP_BOSS,0,false,REPORTED+PROPOSED_DESIGN
+IT-DB-01..07,SPECIAL,bag,Ngọc Rồng 1★ đến 7★,ALL,0,0,0,0,0,"Đủ 7 viên gọi Rồng Thần ước",DROP_MOB,0,true,REPORTED+PROPOSED_DESIGN
+

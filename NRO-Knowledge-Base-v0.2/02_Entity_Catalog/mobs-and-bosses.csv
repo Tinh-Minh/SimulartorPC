@@ -1,0 +1,16 @@
+entity_code,kind,name,map_codes,hp,atk,tn_per_hit_factor,respawn_sec,drops_summary,evidence_status,notes
+MOB-001,MOB,Mộc Nhân,MAP-002;MAP-003;MAP-004,120,0,1.0,1,"Vàng nhỏ",PROPOSED_DESIGN,Bia tập đánh tại 3 làng khởi đầu
+MOB-002,MOB,Khủng Long Con,MAP-005,320,8,1.2,3,"Vàng, Đồ sơ sinh",PROPOSED_DESIGN,Quái cấp 1 Trái Đất
+MOB-003,MOB,Ốc Sên,MAP-006,360,9,1.2,3,"Vàng, Đồ sơ sinh",REPORTED+PROPOSED_DESIGN,Quái cấp 1 Namếc
+MOB-004,MOB,Khủng Long Mẹ / Lợn Lòi,MAP-008,420,11,1.25,3,"Vàng, Đồ sơ sinh",PROPOSED_DESIGN,Quái cấp 1 Xayda
+MOB-005,MOB,Khỉ Đột Hoang,MAP-009,2800,65,1.6,4,"Vàng, Đá nâng cấp, Ngọc 6★-7★",PROPOSED_DESIGN,Đông Karin
+MOB-006,MOB,Giáp Binh Đá,MAP-011,9500,190,2.0,4,"Vàng, Sao Pha Lê, Ngọc 5★-7★",PROPOSED_DESIGN,Rừng Đá
+MOB-007,MOB,Lính Fide,MAP-013;MAP-014,48000,720,2.8,4,"Vàng, Đồ Giáp Chiến, Ngọc 4★-7★",PROPOSED_DESIGN,Thung Lũng Nappa & Vực Cấm
+MOB-008,MOB,Chiến Binh Băng Cold,MAP-016,320000,2900,4.5,5,"Vàng, Đồ Thần Linh (hiếm)",PROPOSED_DESIGN,Hành Tinh Cold (tăng độ khó nếu thiếu kháng lạnh)
+BOSS-001,BOSS,Broly -> Super Broly,MAP-011,500000,1800,5.0,1800,"Rơi Đệ tử thường khi hạ Super Broly",REPORTED+PROPOSED_DESIGN,Tăng máu/sát thương theo quá trình giao chiến
+BOSS-002,BOSS,Kuku / Mập Đầu Đinh / Rambo,MAP-013,250000,1200,4.0,900,"Vàng lớn, Ngọc 3★-5★, Thức ăn",PROPOSED_DESIGN,Chuỗi boss nhiệm vụ Nappa
+BOSS-003,BOSS,Tiểu Đội Sát Thủ,MAP-014,1200000,3200,5.5,1200,"Ngọc 3★-4★, Đồ Hiếm",PROPOSED_DESIGN,5 thành viên xuất hiện theo lượt
+BOSS-004,BOSS,Fide Đại Ca (3 dạng),MAP-015,4500000,6800,7.0,1800,"Ngọc 2★-3★, Cải trang / Đồ Thần Linh",PROPOSED_DESIGN,Hồi sinh dạng 2 & 3 sau khi hạ dạng trước
+BOSS-005,BOSS,Hirudegarn,MAP-015,8000000,9500,8.0,3600,"Cơ hội nhận Quả Trứng Mabu",REPORTED+PROPOSED_DESIGN,Boss sự kiện/buổi tối có mặt Tapion
+BOSS-006,BOSS,Chiến Binh Hủy Diệt (Endgame),MAP-018,25000000,18000,12.0,600,"Ngọc 1★-7★, Mảnh Hủy Diệt",PROPOSED_DESIGN,Boss Endgame săn nguyên liệu Hủy Diệt
+
