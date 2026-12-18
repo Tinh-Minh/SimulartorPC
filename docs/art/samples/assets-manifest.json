@@ -1,0 +1,32 @@
+{
+  "manifestVersion": 1,
+  "generatedAt": "2026-12-18T18:17:00+07:00",
+  "status": "PHASE_0_SAMPLES",
+  "items": [
+    {
+      "id": "ds_solar_warrior_sample",
+      "game": "dragonsoul",
+      "path": "docs/art/samples/ds_solar_warrior_sample.jpg",
+      "grid": "2x2 (idle, run, energy_blast, hover_fly)",
+      "sizeBytes": 395033,
+      "sourceType": "ai_generated",
+      "tool": "Nano Banana (image-generator subagent)",
+      "commercialCheck": "PENDING_OWNER_REVIEW",
+      "sha256": "f3ed9c18d000f88fd8d8fdb9ecfa41585ecfa5df2adebde7aad263d080be5b67",
+      "qaStatus": "SAMPLE_READY_FOR_BG_REMOVAL"
+    },
+    {
+      "id": "pc_voxel_textures_sample",
+      "game": "pokecraft",
+      "path": "docs/art/samples/pc_voxel_textures_sample.jpg",
+      "grid": "3x3 (grass_top, grass_side, dirt, stone, gold_ore, diamond_ore, oak_bark, plank, lava)",
+      "sizeBytes": 493385,
+      "sourceType": "ai_generated",
+      "tool": "Nano Banana (image-generator subagent)",
+      "commercialCheck": "PENDING_OWNER_REVIEW",
+      "sha256": "f0ca3019bfc3f42f3cd82cea8789365e8375695115236a41ee01449ac772d316",
+      "qaStatus": "SAMPLE_READY_FOR_TILE_SLICE"
+    }
+  ]
+}
+

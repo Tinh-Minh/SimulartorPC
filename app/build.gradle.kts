@@ -12,8 +12,11 @@ android {
         applicationId = "com.simpc.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 10
-        versionName = "3.0.0"
+        versionCode = 11
+        versionName = "4.0.0"
+
+        buildConfigField("String", "SUPABASE_URL", "\"https://pnlueiixjctfykbyrvfs.supabase.co\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_LAcsglPSHdRIGkTzMnvj7w_7LLjSyuN\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

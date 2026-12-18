@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SimPC v3.0.0 — Kho Game Đa Cửa Sổ 0% Shizuku, Web PC &amp; Giả lập Laptop cho Android</title>
+  <title>SimPC v4.0.0 — Cloud Gaming Đa Cửa Sổ 0% Shizuku, 3D Voxel &amp; Tài Khoản Đồng Bộ</title>
   <meta name="description" content="Biến Android thành Laptop PC: mở tới 6 cửa sổ game + trình duyệt Web YouTube/Nhạc kéo dãn 8 mép tự do ngay trên 4G không cần Shizuku, tích hợp 3 game Ngọc Rồng đa acc, Grand Sea &amp; PokeCraft cùng Shizuku Pro + Winlator .EXE." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,13 +23,14 @@
           <rect x="20" y="78" width="68" height="6" rx="3" fill="#E6EDF3" />
         </svg>
         <span class="brand-name">SimPC</span>
-        <span class="version-chip">v3.0.0</span>
+        <span class="version-chip">v4.0.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Điều hướng chính">
         <a href="#modes">2 Chế độ</a>
         <a href="#setup">Cài đặt Shizuku</a>
         <a href="#shortcuts">Phím tắt</a>
+        <a href="./web/admin/index.html">Admin / GM</a>
         <a href="https://github.com/Tinh-Minh/SimulartorPC" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
     </div>
@@ -40,30 +41,30 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <h1>Chơi 3–4 tab game &amp; Web PC kéo dãn 8 mép trên 4G — 0% Shizuku</h1>
+          <h1>Chơi 3–4 tab game Cloud &amp; PokeCraft 3D xoay 360° — 0% Shizuku</h1>
           <p class="hero-lead">
-            <strong>SimPC v3.0.0</strong> bổ sung <strong>Kho Game SimPC (nút <code>Game</code>)</strong> và <strong>Trình duyệt Web PC (nút <code>Web</code>)</strong> chạy song song tới <strong>6 cửa sổ nổi kéo dãn 8 mép tự do</strong>, nhận chuột + bàn phím + cảm ứng tức thì ngay trên <strong>4G &amp; offline không cần Shizuku</strong>: tích hợp sẵn <strong>Ngọc Rồng: Dragon Soul</strong> (bấm <code>+ Acc</code> cày 3–4 acc cùng lúc), <strong>Grand Sea: Fruit Quest</strong> và <strong>PokeCraft World</strong>, vẫn giữ đủ <strong>Shizuku Pro</strong> &amp; <strong>Winlator .EXE</strong>.
+            <strong>SimPC v4.0.0</strong> nâng cấp toàn diện với <strong>Tài khoản Cloud PostgreSQL (Auth 2 tầng)</strong>: đăng nhập 1 tài khoản SimPC để lưu tiến trình không mất save, hỗ trợ mở <strong>nhiều nick con song song ở các cửa sổ khác nhau</strong>, nâng cấp đồ họa AI cho <strong>Dragon Soul</strong> &amp; <strong>Grand Sea</strong>, và biến <strong>PokeCraft</strong> thành <strong>thế giới 3D Voxel xoay 360° (Three.js offline)</strong>. Vẫn giữ đủ <strong>0% Shizuku Web PC</strong>, <strong>Shizuku Pro</strong> &amp; <strong>Winlator .EXE</strong>.
           </p>
 
           <div class="download-actions">
             <a
               id="btnPrimaryDownload"
               class="btn-primary"
-              href="./dist/SimPC-v3.0.0-release.apk"
-              download="SimPC-v3.0.0-release.apk"
+              href="./dist/SimPC-v4.0.0-release.apk"
+              download="SimPC-v4.0.0-release.apk"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              <span>Tải SimPC v3.0.0 (.apk)</span>
+              <span>Tải SimPC v4.0.0 (.apk)</span>
             </a>
 
             <a
               class="btn-secondary"
-              href="https://github.com/Tinh-Minh/SimulartorPC/raw/main/dist/SimPC-v3.0.0-release.apk"
-              download="SimPC-v3.0.0-release.apk"
+              href="https://github.com/Tinh-Minh/SimulartorPC/raw/main/dist/SimPC-v4.0.0-release.apk"
+              download="SimPC-v4.0.0-release.apk"
             >
               Link tải dự phòng (GitHub)
             </a>
@@ -72,15 +73,15 @@
           <dl class="apk-meta" aria-label="Thông số bản phát hành">
             <div>
               <dt>Dung lượng</dt>
-              <dd class="mono">11.86 MB</dd>
+              <dd class="mono">12.82 MB</dd>
             </div>
             <div>
               <dt>Đa cửa sổ 0% Shizuku</dt>
               <dd class="mono">Tối đa 6 tab Game + Web</dd>
             </div>
             <div>
-              <dt>Kho Game tích hợp</dt>
-              <dd class="mono">Ngọc Rồng • Grand Sea • PokeCraft</dd>
+              <dt>Kho Game &amp; Cloud</dt>
+              <dd class="mono">Dragon Soul • Grand Sea • PokeCraft 3D</dd>
             </div>
             <div>
               <dt>Cập nhật tự động</dt>
@@ -90,7 +91,7 @@
 
           <div class="checksum-bar">
             <span class="checksum-label">SHA-256</span>
-            <code id="shaValue" class="checksum-code">03AA89BF12546A68EB647133A2159185720FD427854B6F107E88C46C09547229</code>
+            <code id="shaValue" class="checksum-code">3CF9A36A0BA4EE1DDB96DCEA4CED27B1004A7ABCE9DDD06F51F0A34FD14CF640</code>
             <button id="btnCopySha" type="button" class="btn-copy" aria-label="Sao chép mã SHA-256">
               Sao chép
             </button>
@@ -270,7 +271,7 @@
               <strong>Màn hình đen (<code>FLAG_SECURE</code>) hoặc ROM hãng:</strong> Nếu một game hiển thị đen trong <code>VirtualDisplay</code> hoặc tự tạm dừng khi đổi cửa sổ, hãy bấm biểu tượng <strong>Freeform</strong> ngay trên thanh tiêu đề ô đó để dùng chế độ cửa sổ dự phòng.
             </li>
             <li>
-              <strong>Tình trạng kiểm thử:</strong> Bản v3.0.0 đã kiểm chứng tự động 41/41 unit test và chạy thật trên máy ảo Android 14 (0% Shizuku: Kho Game Hub, mở cùng lúc 4 cửa sổ Grand Sea + PokeCraft + Ngọc Rồng Acc #1 AUTO + Ngọc Rồng Acc #2 qua nút + Acc, kéo dãn mép cửa sổ trực tiếp và 0 lỗi console/runtime); chưa kiểm chứng trực tiếp bản v3.0.0 trên phần cứng iQOO Z10 Turbo Pro (OriginOS 5).
+              <strong>Tình trạng kiểm thử:</strong> Bản v4.0.0 đã kiểm chứng tự động 44/44 Kotlin unit tests, 100% SQL migration + E2E PostgreSQL RPC transaction tests &amp; Security/Performance Advisors trên Supabase project thật, cùng build APK Release <code>12.82 MB</code>; cần cài đặt lên điện thoại iQOO thực tế (hoặc Android emulator) để kiểm chứng end-to-end luồng đăng nhập &amp; 3D WebView trên máy thật.
             </li>
           </ul>
         </aside>
@@ -280,7 +281,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>SimPC v3.0.0 — Mã nguồn mở tại <a href="https://github.com/Tinh-Minh/SimulartorPC" target="_blank" rel="noopener noreferrer">Tinh-Minh/SimulartorPC</a></span>
+      <span>SimPC v4.0.0 — Mã nguồn mở tại <a href="https://github.com/Tinh-Minh/SimulartorPC" target="_blank" rel="noopener noreferrer">Tinh-Minh/SimulartorPC</a> • <a href="./web/admin/index.html">Admin/GM Dashboard</a></span>
       <span class="mono">Kotlin • MinSDK 29 • TargetSDK 35</span>
     </div>
   </footer>

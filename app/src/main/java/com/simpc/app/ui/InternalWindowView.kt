@@ -20,7 +20,9 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
+import com.simpc.app.BuildConfig
 import com.simpc.app.R
+import com.simpc.app.cloud.SimPcCloudBridge
 import com.simpc.app.databinding.ViewInternalWindowBinding
 import com.simpc.app.desktop.ResizeHandle
 import com.simpc.app.desktop.WindowBoundsEngine
@@ -70,6 +72,8 @@ class InternalWindowView @JvmOverloads constructor(
     private var currentState: InternalWindowState? = null
     private var hasLoadedInitialUrl = false
     private var desktopUserAgentEnabled = false
+    private var cloudBridge: SimPcCloudBridge? = null
+    private var lastFocusedSent: Boolean? = null
 
     private var activeResizeHandle: ResizeHandle = ResizeHandle.NONE
     private var resizeStartRawX = 0f
@@ -120,10 +124,22 @@ class InternalWindowView @JvmOverloads constructor(
                 view: WebView,
                 request: WebResourceRequest
             ): WebResourceResponse? {
-                return assetLoader.shouldInterceptRequest(request.url)
+                val res = assetLoader.shouldInterceptRequest(request.url) ?: return null
+                if (request.url.path?.endsWith(".js", ignoreCase = true) == true &&
+                    res.mimeType.isNullOrBlank()
+                ) {
+                    res.mimeType = "application/javascript"
+                }
+                return res
             }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val st = currentState
+                val host = request.url.host?.lowercase().orEmpty()
+                if (st?.kind == InternalWindowKind.GAME) {
+                    // Security invariant: Game WebViews with Cloud Bridge NEVER navigate outside internal assets
+                    return host != "appassets.androidplatform.net"
+                }
                 val scheme = request.url.scheme?.lowercase().orEmpty()
                 if (scheme == "http" || scheme == "https") {
                     return false // Keep web navigation inside this SimPC Browser window!
@@ -347,11 +363,32 @@ class InternalWindowView @JvmOverloads constructor(
         return true
     }
 
+    fun attachCloudBridge(bridge: SimPcCloudBridge) {
+        if (currentState?.kind != InternalWindowKind.GAME) return
+        if (cloudBridge == null) {
+            cloudBridge = bridge
+            bridge.attachTo(binding.internalWebView)
+        }
+    }
+
+    fun dispatchCloudEvent(eventType: String, payloadJson: String) {
+        if (currentState?.kind != InternalWindowKind.GAME) return
+        val safeType = org.json.JSONObject.quote(eventType)
+        binding.internalWebView.post {
+            binding.internalWebView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('simpc-cloud-event',{detail:{type:$safeType,payload:$payloadJson}}));",
+                null
+            )
+        }
+    }
+
     fun requestWebFocus() {
         binding.internalWebView.requestFocus()
     }
 
     fun destroyWebView() {
+        cloudBridge?.dispose()
+        cloudBridge = null
         runCatching {
             binding.internalWebView.stopLoading()
             binding.internalWebView.loadUrl("about:blank")
@@ -401,6 +438,16 @@ class InternalWindowView @JvmOverloads constructor(
             setColor(runCatching { Color.parseColor(state.accentHex) }.getOrDefault(Color.parseColor("#10B981")))
         }
         binding.viewAccentDot.background = dotBg
+
+        if (state.kind == InternalWindowKind.GAME && lastFocusedSent != isFocused) {
+            lastFocusedSent = isFocused
+            binding.internalWebView.post {
+                binding.internalWebView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('simpc-focus-changed',{detail:{focused:$isFocused}}));",
+                    null
+                )
+            }
+        }
 
         if (!hasLoadedInitialUrl) {
             hasLoadedInitialUrl = true

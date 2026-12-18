@@ -39,6 +39,13 @@ import com.simpc.app.databinding.ActivityMainBinding
 import com.simpc.app.databinding.ItemAppGridBinding
 import com.simpc.app.databinding.ItemDesktopShortcutBinding
 import com.simpc.app.databinding.ItemTaskbarTabBinding
+import com.simpc.app.cloud.ApiOutcome
+import com.simpc.app.cloud.CloudSyncManager
+import com.simpc.app.cloud.MasterSessionState
+import com.simpc.app.cloud.MasterSessionStore
+import com.simpc.app.cloud.SimPcCloudBridge
+import com.simpc.app.cloud.SupabaseApiClient
+import com.simpc.app.cloud.SupabaseConfig
 import com.simpc.app.desktop.DesktopIconSize
 import com.simpc.app.desktop.DesktopPreferences
 import com.simpc.app.desktop.DesktopShortcutStore
@@ -119,6 +126,10 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalW
     private val internalWindowViews = LinkedHashMap<Int, InternalWindowView>()
     private var lastFocusedIsInternal: Boolean = false
 
+    private lateinit var masterSessionStore: MasterSessionStore
+    private lateinit var supabaseApiClient: SupabaseApiClient
+    private lateinit var cloudSyncManager: CloudSyncManager
+
     private var editingWindowId: Int? = null
     private var draftEditingProfile: KeymapProfile? = null
     private var showHudInMode2: Boolean = true
@@ -194,9 +205,31 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalW
         peripheralDetector.register()
         loadInstalledApps()
 
-        // Silently check for newer SimPC releases on startup and prompt 1-tap in-app update
+        masterSessionStore = MasterSessionStore(applicationContext)
+        supabaseApiClient = SupabaseApiClient(masterSessionStore)
+        cloudSyncManager = CloudSyncManager(
+            apiClient = supabaseApiClient,
+            deviceId = SupabaseConfig.getOrCreateDeviceId(applicationContext)
+        ).apply {
+            onWindowSyncEvent = { windowId, eventType, payload ->
+                runOnUiThread {
+                    internalWindowViews[windowId]?.dispatchCloudEvent(eventType, payload.toString())
+                }
+            }
+            startLoops()
+        }
+        syncMasterAccountButtonUi()
+
+        // Silently check for newer SimPC releases & refresh cloud session on startup
         lifecycleScope.launch {
-            delay(1400L)
+            delay(600L)
+            if (masterSessionStore.load()?.isLoggedIn == true) {
+                if (supabaseApiClient.refreshIfNeeded() is ApiOutcome.Ok) {
+                    supabaseApiClient.refreshMasterProfile()
+                }
+                syncMasterAccountButtonUi()
+            }
+            delay(800L)
             checkForAppUpdates(manualTrigger = false)
             delay(1000L)
             maybePromptFloatingTaskbarPermissionOnce()
@@ -238,6 +271,9 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalW
     override fun onPause() {
         super.onPause()
         FloatingTaskbarService.notifySimPcForeground(this, inForeground = false)
+        if (::cloudSyncManager.isInitialized) {
+            lifecycleScope.launch { cloudSyncManager.flushDirtySnapshots() }
+        }
     }
 
     override fun onStop() {
@@ -266,6 +302,9 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalW
         cameraIdleJob?.cancel()
         trayClockJob?.cancel()
         peripheralDetector.unregister()
+        if (::cloudSyncManager.isInitialized) {
+            cloudSyncManager.closeAllOnStopAsync()
+        }
         internalWindowViews.values.forEach { it.destroyWebView() }
         internalWindowViews.clear()
         windowEngines.values.forEach { it.releaseAll() }
@@ -609,6 +648,10 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalW
                 }
             }
             showTransientBanner("Đã xếp gọn các cửa sổ (vẫn kéo 8 mép thu phóng tự do được)")
+        }
+
+        binding.btnMasterAccount.setOnClickListener {
+            openMasterAuthFlow()
         }
 
         binding.btnGameHub.setOnClickListener {
@@ -1040,11 +1083,85 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalW
         )
     }
 
+    private fun openMasterAuthFlow() {
+        hideStartMenu()
+        if (inputRouter.mode == ControlMode.MODE_2_GAME) {
+            switchControlMode(ControlMode.MODE_1_UI, showBanner = false)
+        }
+        MasterAuthDialog.show(
+            activity = this,
+            sessionStore = masterSessionStore,
+            apiClient = supabaseApiClient,
+            onSessionChanged = { session ->
+                syncMasterAccountButtonUi(session)
+                val evType = if (session?.isLoggedIn == true) "MASTER_SIGNED_IN" else "MASTER_SIGNED_OUT"
+                val payload = org.json.JSONObject()
+                    .put("loggedIn", session?.isLoggedIn == true)
+                    .put("displayName", session?.displayName ?: "Khách (Offline)")
+                    .put("role", session?.role ?: "PLAYER")
+                    .toString()
+                internalWindowViews.values.forEach { it.dispatchCloudEvent(evType, payload) }
+            }
+        )
+    }
+
+    private fun syncMasterAccountButtonUi(session: MasterSessionState? = masterSessionStore.load()) {
+        if (!::binding.isInitialized) return
+        if (session?.isLoggedIn == true) {
+            val badge = when (session.role) {
+                "SUPER_ADMIN", "ADMIN" -> "⚙ ${session.displayName}"
+                "GM" -> "🛡 ${session.displayName}"
+                else -> "👤 ${session.displayName}"
+            }
+            binding.btnMasterAccount.text = badge
+            binding.btnMasterAccount.setBackgroundResource(R.drawable.bg_pill_game)
+            binding.btnMasterAccount.setTextColor(ContextCompat.getColor(this, R.color.accent_game))
+        } else {
+            binding.btnMasterAccount.text = "👤 Đăng nhập"
+            binding.btnMasterAccount.setBackgroundResource(R.drawable.bg_pill_neutral)
+            binding.btnMasterAccount.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+        }
+    }
+
     private fun handleIncomingIntentExtras(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_OPEN_EXE_DIALOG, false) == true) {
             intent.removeExtra(EXTRA_OPEN_EXE_DIALOG)
             binding.root.post { openPcExeDialog() }
         }
+        val data = intent?.data
+        if (data != null && data.scheme == "com.simpc.app" && data.host == "auth-callback") {
+            val fragment = data.fragment.orEmpty()
+            val queryParams = parseKeyValuePairs(fragment.ifBlank { data.query.orEmpty() })
+            val accessToken = queryParams["access_token"].orEmpty()
+            val refreshToken = queryParams["refresh_token"].orEmpty()
+            val expiresIn = queryParams["expires_in"]?.toLongOrNull() ?: 3600L
+            if (accessToken.isNotBlank() && refreshToken.isNotBlank()) {
+                intent.data = null
+                lifecycleScope.launch {
+                    val res = supabaseApiClient.exchangeRecoveryOrMagicLinkTokens(
+                        accessToken = accessToken,
+                        refreshToken = refreshToken,
+                        expiresInSec = expiresIn
+                    )
+                    syncMasterAccountButtonUi()
+                    if (res is ApiOutcome.Ok) {
+                        showTransientBanner("Đã xác thực liên kết SimPC Account thành công!")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun parseKeyValuePairs(raw: String): Map<String, String> {
+        if (raw.isBlank()) return emptyMap()
+        return raw.split("&").mapNotNull { pair ->
+            val idx = pair.indexOf('=')
+            if (idx <= 0) null else {
+                val k = Uri.decode(pair.substring(0, idx))
+                val v = Uri.decode(pair.substring(idx + 1))
+                k to v
+            }
+        }.toMap()
     }
 
     private fun syncFloatingTaskbarToggleUi() {
@@ -1243,7 +1360,27 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalW
                 InternalWindowView(this).apply {
                     windowId = win.windowId
                     listener = this@MainActivity
-                }.also { binding.floatingWindowsLayer.addView(it) }
+                }.also { createdView ->
+                    binding.floatingWindowsLayer.addView(createdView)
+                    if (win.kind == InternalWindowKind.GAME) {
+                        val bridge = SimPcCloudBridge(
+                            context = applicationContext,
+                            windowId = win.windowId,
+                            gameId = win.appKey,
+                            sessionStore = masterSessionStore,
+                            apiClient = supabaseApiClient,
+                            syncManager = cloudSyncManager,
+                            onRequestMasterLogin = { runOnUiThread { openMasterAuthFlow() } },
+                            onWindowAccountBound = { wId, _, username ->
+                                runOnUiThread {
+                                    val baseTitle = win.title.substringBefore(" [")
+                                    internalWindowManager.updateTitle(wId, "$baseTitle [$username]")
+                                }
+                            }
+                        )
+                        createdView.attachCloudBridge(bridge)
+                    }
+                }
             }
             view.render(win, isFocused = win.windowId == focusedId)
         }
@@ -1669,6 +1806,9 @@ class MainActivity : AppCompatActivity(), FloatingWindowView.Listener, InternalW
     }
 
     override fun onInternalWindowClose(windowId: Int) {
+        if (::cloudSyncManager.isInitialized) {
+            cloudSyncManager.flushAndCloseWindowAsync(windowId)
+        }
         internalWindowManager.closeWindow(windowId)
     }
 

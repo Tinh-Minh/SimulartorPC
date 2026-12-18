@@ -381,6 +381,22 @@
             android:src="@drawable/ic_snap"
             app:tint="@color/text_primary" />
 
+        <!-- Master Account Status Pill -->
+        <TextView
+            android:id="@+id/btnMasterAccount"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_pill_neutral"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:text="Tài khoản"
+            android:textColor="@color/text_primary"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+
         <!-- Zero-Shizuku Native Game Hub + Multi-Tab PC Browser + Windows .EXE shortcuts -->
         <TextView
             android:id="@+id/btnGameHub"

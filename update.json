@@ -1,14 +1,14 @@
 {
-  "versionCode": 10,
-  "versionName": "3.0.0",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v3.0.0-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v3.0.0-release.apk",
-  "sha256": "03AA89BF12546A68EB647133A2159185720FD427854B6F107E88C46C09547229",
-  "sizeBytes": 12431849,
+  "versionCode": 11,
+  "versionName": "4.0.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.0.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.0.0-release.apk",
+  "sha256": "3CF9A36A0BA4EE1DDB96DCEA4CED27B1004A7ABCE9DDD06F51F0A34FD14CF640",
+  "sizeBytes": 13444200,
   "changelog": [
-    "MỚI (0% Shizuku — chạy mượt trên 4G & offline): Kho Game SimPC (nút Game trên Taskbar) + Trình duyệt Web PC đa cửa sổ (nút Web: YouTube, Nhạc, Google, bật UA PC) mở tối đa 6 cửa sổ song song, kéo dãn 8 mép tự do và nhận chuột + bàn phím + cảm ứng trực tiếp",
-    "Game 1 — Ngọc Rồng: Dragon Soul: 3 Hành tinh (Trái Đất/Namek/Xayda), 6 bản đồ, Cây Đậu Thần, 7 Ngọc Rồng gọi Rồng Thần, Đệ tử, AUTO treo máy và nút + Acc mở 3–4 tài khoản lưu độc lập cùng lúc trên 1 màn hình",
-    "Game 2 — Grand Sea: Fruit Quest: 5 hòn đảo, chèo thuyền, 9 Trái Ác Quỷ (Z/X/C/V + né Logia), 5 thanh kiếm, nhiệm vụ NPC, cộng chỉ số, đánh Boss & bản đồ thu nhỏ",
-    "Game 3 — PokeCraft World: đào/xây khối kiểu Minecraft, bàn chế tạo, 20 loài linh thú tiến hóa khắc hệ, chiến đấu theo lượt & bắt thú đội hình 6 con, chu kỳ ngày/đêm"
+    "SimPC v4.0.0 — Hệ sinh thái Cloud Supabase PostgreSQL + Bảo mật Auth 2 tầng (Tài khoản Lớn SimPC + Nick con từng game, giới hạn thiết bị & khóa phiên chống trùng)",
+    "Đồ họa nâng cấp toàn diện: Sprite nhân vật/quái/boss AI chất lượng cao cho Dragon Soul & Grand Sea; nâng cấp PokeCraft thành thế giới 3D Voxel xoay góc nhìn 360° (FPP/TPP) bằng Three.js offline + Block Atlas",
+    "Giao dịch & tiến trình End-to-End có Idempotency trên Server RPC: nạp dữ liệu v3.0.0 lên Cloud 1 chạm, sửa lỗi autosave Grand Sea và sửa lỗi phân bổ Đội hình 6 con PokeCraft",
+    "Mới: Web Admin / GM Dashboard quản lý tài khoản, cấp tiền tệ, ban/unban, thông báo & audit log tại /web/admin/"
   ]
 }

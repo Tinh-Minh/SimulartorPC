@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SimPC Cloud • Admin / GM Dashboard</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>⚙ SimPC Cloud Dashboard</span>
+      <span id="roleBadge" class="badge">Chưa đăng nhập</span>
+    </div>
+    <div class="row">
+      <a href="../../index.html" class="btn">← Trang Tải APK</a>
+      <button id="btnLogout" class="btn btn-red" style="display:none">Đăng xuất</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="loginCard" class="card" style="max-width:440px;margin:40px auto">
+      <h2 style="margin-top:0">Đăng nhập Admin / GM / Mod</h2>
+      <p style="font-size:13px;color:#94a3b8">Sử dụng Tài khoản Master SimPC có quyền <code>ADMIN</code>, <code>GM</code> hoặc <code>MOD</code>. Chỉ gọi RPC có RBAC qua Supabase Publishable Key.</p>
+      <div id="loginErr" class="err" style="display:none"></div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <input id="inpEmail" class="input" type="email" placeholder="Email Admin / GM" />
+        <input id="inpPass" class="input" type="password" placeholder="Mật khẩu" />
+        <button id="btnLogin" class="btn btn-primary">Đăng nhập Dashboard</button>
+      </div>
+    </section>
+
+    <section id="dashSection" style="display:none">
+      <div id="dashErr" class="err" style="display:none"></div>
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <div class="tabs">
+        <button class="btn btn-primary" data-panel="users">👥 Master Users</button>
+        <button class="btn" data-panel="subaccounts">🎮 Sub-Accounts & Tiền tệ</button>
+        <button class="btn" data-panel="announce">📢 Thông Báo</button>
+        <button class="btn" data-panel="audit">🧾 Nhật Ký Audit</button>
+      </div>
+
+      <div id="panelContent" class="card"></div>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>
+

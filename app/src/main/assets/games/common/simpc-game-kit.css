@@ -259,3 +259,96 @@ html, body {
   .skill-btn .key-tag { font-size: 8px; }
 }
 
+/* SimPC v4.0.0 Cloud & Subaccount Overlay */
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid rgba(148,163,184,0.35);
+  background: rgba(15,23,42,0.85);
+  color: #cbd5e1;
+  cursor: pointer;
+}
+.cloud-pill.cloud-synced { border-color: #10b981; color: #34d399; background: rgba(16,185,129,0.14); }
+.cloud-pill.cloud-syncing { border-color: #38bdf8; color: #7dd3fc; background: rgba(56,189,248,0.14); }
+.cloud-pill.cloud-offline { border-color: #f59e0b; color: #fbbf24; background: rgba(245,158,11,0.14); }
+.cloud-pill.cloud-conflict { border-color: #ef4444; color: #fca5a5; background: rgba(239,68,68,0.18); }
+
+.auth-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.auth-tabs .btn {
+  flex: 1;
+  padding: 7px 8px;
+  font-size: 11.5px;
+}
+.auth-input {
+  width: 100%;
+  background: #0b1120;
+  border: 1px solid #334155;
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  margin-bottom: 8px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.auth-input:focus {
+  outline: none;
+  border-color: #38bdf8;
+}
+.auth-err {
+  background: rgba(239,68,68,0.15);
+  border: 1px solid rgba(239,68,68,0.45);
+  color: #fca5a5;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+.sub-acc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+.sub-acc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #0b1120;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.sub-acc-item.selected {
+  border-color: #38bdf8;
+  background: rgba(56,189,248,0.1);
+}
+.tutorial-pill {
+  position: absolute;
+  top: 48px;
+  left: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  max-width: min(310px, 70%);
+  z-index: 9;
+  pointer-events: auto;
+}
+
+

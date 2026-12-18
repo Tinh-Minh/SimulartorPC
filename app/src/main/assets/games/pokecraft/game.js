@@ -1,832 +1,980 @@
-(function () {
-  const Kit = window.SimPcKit;
+import * as THREE from "../common/vendor/three.module.js";
+
+(() => {
+  const SimPcKit = window.SimPcKit;
   const canvas = document.getElementById("gameCanvas");
-  const ctx = canvas.getContext("2d");
-  const view = Kit.setupCanvas(canvas);
-  const input = Kit.createInput(document.getElementById("touchPad"), document.getElementById("touchKnob"));
-  const fx = Kit.createFx();
-  const toastEl = document.getElementById("toast");
+  const toastEl = document.getElementById("toastBanner");
+  function showToast(m) { SimPcKit.toast(toastEl, m); }
 
-  // --- World Constants ---
-  const MAP_W = 54, MAP_H = 54, TILE = 36;
-  const BLOCK = {
-    GRASS: 0, TALL_GRASS: 1, WATER: 2, SAND: 3, TREE: 4,
-    STONE: 5, ORE_GOLD: 6, ORE_DIAMOND: 7, WOOD_PLANK: 8,
-    COBBLE: 9, SNOW: 10, LAVA: 11, CAMPFIRE: 12
-  };
-  const SOLID_BLOCKS = new Set([BLOCK.WATER, BLOCK.TREE, BLOCK.STONE, BLOCK.ORE_GOLD, BLOCK.ORE_DIAMOND, BLOCK.WOOD_PLANK, BLOCK.COBBLE, BLOCK.LAVA]);
-
-  // --- 7 Elemental Types & Type Chart ---
-  const TYPES = {
-    FIRE: { name: "Lửa", color: "#f97316", strong: ["GRASS", "ICE"] },
-    WATER: { name: "Nước", color: "#38bdf8", strong: ["FIRE"] },
-    GRASS: { name: "Cỏ", color: "#22c55e", strong: ["WATER"] },
-    ELEC: { name: "Điện", color: "#facc15", strong: ["WATER"] },
-    ICE: { name: "Băng", color: "#67e8f9", strong: ["DRAGON", "GRASS"] },
-    DRAGON: { name: "Rồng", color: "#a78bfa", strong: ["DRAGON", "DARK"] },
-    DARK: { name: "Bóng Tối", color: "#94a3b8", strong: ["ELEC", "ICE"] }
-  };
-
-  // --- 20 Handcrafted Original Monster Species (with Procedural Sprite Recipes & Evolutions) ---
+  // Catalog aligned 1:1 with Supabase pokecraft.* tables
   const SPECIES = [
-    { id: 1, name: "Pyrokit", type: "FIRE", baseHp: 58, baseAtk: 17, color: "#f97316", accent: "#fde047", shape: "fox", evoAt: 8, evoTo: 2, biome: "meadow", skills: ["Cào Lửa", "Cầu Lửa", "Hỏa Bạo", "Gầm Lửa"] },
-    { id: 2, name: "Blazefang", type: "FIRE", baseHp: 96, baseAtk: 29, color: "#ea580c", accent: "#fef08a", shape: "dragon", biome: "volcano", skills: ["Nanh Lửa", "Bão Hỏa", "Núi Lửa Phun", "Cháy Rực"] },
-    { id: 3, name: "Aquafin", type: "WATER", baseHp: 64, baseAtk: 15, color: "#0ea5e9", accent: "#bae6fd", shape: "fin", evoAt: 8, evoTo: 4, biome: "beach", skills: ["Phun Nước", "Sóng Xoáy", "Thủy Long", "Hồi Thủy"] },
-    { id: 4, name: "Tidalord", type: "WATER", baseHp: 108, baseAtk: 27, color: "#0284c7", accent: "#67e8f9", shape: "serpent", biome: "beach", skills: ["Sóng Thần", "Đại Hồng Thủy", "Vòi Rồng", "Hồi Phục"] },
-    { id: 5, name: "Leafling", type: "GRASS", baseHp: 62, baseAtk: 15, color: "#22c55e", accent: "#bef264", shape: "sprout", evoAt: 8, evoTo: 6, biome: "meadow", skills: ["Lá Dao", "Dây Leo", "Bão Lá", "Quang Hợp"] },
-    { id: 6, name: "Sylvanox", type: "GRASS", baseHp: 104, baseAtk: 28, color: "#15803d", accent: "#86efac", shape: "golem", biome: "forest", skills: ["Mộc Kiếm", "Rừng Già", "Năng Lượng Xanh", "Hồi Sinh"] },
-    { id: 7, name: "Voltpup", type: "ELEC", baseHp: 54, baseAtk: 19, color: "#eab308", accent: "#fef9c3", shape: "fox", evoAt: 9, evoTo: 8, biome: "meadow", skills: ["Tia Sét", "Điện Giật", "Lôi Đình", "Tăng Tốc"] },
-    { id: 8, name: "Stormfang", type: "ELEC", baseHp: 92, baseAtk: 32, color: "#ca8a04", accent: "#38bdf8", shape: "bird", biome: "mountain", skills: ["Sấm Sét", "Bão Điện", "Thiên Lôi", "Xung Điện"] },
-    { id: 9, name: "Frostcub", type: "ICE", baseHp: 66, baseAtk: 16, color: "#38bdf8", accent: "#ecfeff", shape: "bear", evoAt: 9, evoTo: 10, biome: "snow", skills: ["Hơi Băng", "Mảnh Tuyết", "Đóng Băng", "Giáp Băng"] },
-    { id: 10, name: "Glacieron", type: "ICE", baseHp: 115, baseAtk: 30, color: "#06b6d4", accent: "#cffafe", shape: "golem", biome: "snow", skills: ["Băng Cực", "Bão Tuyết", "Ngọn Giáo Băng", "Tường Băng"] },
-    { id: 11, name: "Umbrakit", type: "DARK", baseHp: 60, baseAtk: 18, color: "#475569", accent: "#f43f5e", shape: "cat", evoAt: 10, evoTo: 12, biome: "forest", skills: ["Bóng Đêm", "Móng Vuốt Ám", "Hố Đen", "Hút Hồn"] },
-    { id: 12, name: "Nightveil", type: "DARK", baseHp: 100, baseAtk: 33, color: "#1e293b", accent: "#fb7185", shape: "bird", biome: "mountain", skills: ["Trảm Bóng", "Ác Mộng", "Nguyệt Thực", "Hấp Thụ"] },
-    { id: 13, name: "Drakeling", type: "DRAGON", baseHp: 70, baseAtk: 21, color: "#8b5cf6", accent: "#fde047", shape: "dragon", evoAt: 12, evoTo: 14, biome: "mountain", skills: ["Vuốt Rồng", "Hơi Thở Rồng", "Long Nộ", "Uy Áp"] },
-    { id: 14, name: "Astradrake", type: "DRAGON", baseHp: 130, baseAtk: 38, color: "#6d28d9", accent: "#38bdf8", shape: "dragon", biome: "volcano", skills: ["Thiên Thạch", "Long Quyền", "Bão Vũ Trụ", "Thần Long"] },
-    { id: 15, name: "Pebbleon", type: "GRASS", baseHp: 78, baseAtk: 14, color: "#78716c", accent: "#4ade80", shape: "golem", biome: "mountain", skills: ["Ném Đá", "Động Đất", "Khiên Đá", "Cường Hóa"] },
-    { id: 16, name: "Coralix", type: "WATER", baseHp: 74, baseAtk: 20, color: "#fb7185", accent: "#38bdf8", shape: "fin", biome: "beach", skills: ["San Hô", "Sóng Hồng", "Thủy Pháo", "Hồi Phục"] },
-    { id: 17, name: "Emberwing", type: "FIRE", baseHp: 72, baseAtk: 23, color: "#ef4444", accent: "#fbbf24", shape: "bird", biome: "volcano", skills: ["Cánh Lửa", "Lông Vũ Cháy", "Phượng Hoàng", "Bùng Cháy"] },
-    { id: 18, name: "Sparkbug", type: "ELEC", baseHp: 56, baseAtk: 20, color: "#a3e635", accent: "#facc15", shape: "sprout", biome: "forest", skills: ["Chích Điện", "Tia Chớp", "Lưới Điện", "Tia Sáng"] },
-    { id: 19, name: "Solardragon", type: "DRAGON", baseHp: 165, baseAtk: 45, color: "#f59e0b", accent: "#fef08a", shape: "dragon", legendary: true, biome: "volcano", skills: ["Nhật Thực", "Thái Dương Pháo", "Hỏa Long Thần", "Bất Diệt"] },
-    { id: 20, name: "Cryophoenix", type: "ICE", baseHp: 155, baseAtk: 44, color: "#22d3ee", accent: "#f8fafc", shape: "bird", legendary: true, biome: "snow", skills: ["Cánh Tuyết Thần", "Kỷ Băng Hà", "Bão Tinh Thể", "Tái Sinh"] }
+    { id: 1,  name: "Pyrokit",     type: "FIRE",   hp: 58,  atk: 17, color: "#f97316", accent: "#fde047", biome: "meadow",   evoAt: 8,  evoTo: 2,  skills: ["Cào Lửa", "Cầu Lửa", "Hỏa Bạo"] },
+    { id: 2,  name: "Blazefang",   type: "FIRE",   hp: 96,  atk: 29, color: "#ea580c", accent: "#fef08a", biome: "volcano",  evoAt: null, evoTo: null, skills: ["Nanh Lửa", "Bão Hỏa", "Núi Lửa Phun"] },
+    { id: 3,  name: "Aquafin",     type: "WATER",  hp: 64,  atk: 15, color: "#0ea5e9", accent: "#bae6fd", biome: "beach",    evoAt: 8,  evoTo: 4,  skills: ["Phun Nước", "Sóng Xoáy", "Thủy Long"] },
+    { id: 4,  name: "Tidalord",    type: "WATER",  hp: 108, atk: 27, color: "#0284c7", accent: "#67e8f9", biome: "beach",    evoAt: null, evoTo: null, skills: ["Sóng Thần", "Đại Hồng Thủy", "Vòi Rồng"] },
+    { id: 5,  name: "Leafling",    type: "GRASS",  hp: 62,  atk: 15, color: "#22c55e", accent: "#bef264", biome: "meadow",   evoAt: 8,  evoTo: 6,  skills: ["Lá Dao", "Dây Leo", "Bão Lá"] },
+    { id: 6,  name: "Sylvanox",    type: "GRASS",  hp: 104, atk: 28, color: "#15803d", accent: "#86efac", biome: "forest",   evoAt: null, evoTo: null, skills: ["Mộc Kiếm", "Rừng Già", "Hồi Sinh"] },
+    { id: 7,  name: "Voltpup",     type: "ELEC",   hp: 54,  atk: 19, color: "#eab308", accent: "#fef9c3", biome: "meadow",   evoAt: 9,  evoTo: 8,  skills: ["Tia Sét", "Điện Giật", "Lôi Đình"] },
+    { id: 8,  name: "Stormfang",   type: "ELEC",   hp: 92,  atk: 32, color: "#ca8a04", accent: "#38bdf8", biome: "mountain", evoAt: null, evoTo: null, skills: ["Sấm Sét", "Bão Điện", "Thiên Lôi"] },
+    { id: 9,  name: "Frostcub",    type: "ICE",    hp: 66,  atk: 16, color: "#38bdf8", accent: "#ecfeff", biome: "snow",     evoAt: 9,  evoTo: 10, skills: ["Hơi Băng", "Mảnh Tuyết", "Giáp Băng"] },
+    { id: 10, name: "Glacieron",   type: "ICE",    hp: 115, atk: 30, color: "#06b6d4", accent: "#cffafe", biome: "snow",     evoAt: null, evoTo: null, skills: ["Băng Cực", "Bão Tuyết", "Tường Băng"] },
+    { id: 11, name: "Umbrakit",    type: "DARK",   hp: 60,  atk: 18, color: "#475569", accent: "#f43f5e", biome: "forest",   evoAt: 10, evoTo: 12, skills: ["Bóng Đêm", "Móng Vuốt Ám", "Hố Đen"] },
+    { id: 12, name: "Nightveil",   type: "DARK",   hp: 100, atk: 33, color: "#1e293b", accent: "#fb7185", biome: "mountain", evoAt: null, evoTo: null, skills: ["Trảm Bóng", "Ác Mộng", "Nguyệt Thực"] },
+    { id: 13, name: "Drakeling",   type: "DRAGON", hp: 70,  atk: 21, color: "#8b5cf6", accent: "#fde047", biome: "mountain", evoAt: 12, evoTo: 14, skills: ["Vuốt Rồng", "Hơi Thở Rồng", "Long Nộ"] },
+    { id: 14, name: "Astradrake",  type: "DRAGON", hp: 130, atk: 38, color: "#6d28d9", accent: "#38bdf8", biome: "volcano",  evoAt: null, evoTo: null, skills: ["Thiên Thạch", "Long Quyền", "Thần Long"] },
+    { id: 19, name: "Solardragon", type: "DRAGON", hp: 165, atk: 45, color: "#f59e0b", accent: "#fef08a", biome: "volcano",  legend: true, skills: ["Nhật Thực", "Thái Dương Pháo", "Hỏa Long Thần"] },
+    { id: 20, name: "Cryophoenix", type: "ICE",    hp: 155, atk: 44, color: "#22d3ee", accent: "#f8fafc", biome: "snow",     legend: true, skills: ["Cánh Tuyết Thần", "Kỷ Băng Hà", "Tái Sinh"] }
   ];
 
-  function getSpecies(id) { return SPECIES.find((s) => s.id === id) || SPECIES[0]; }
-
-  function makeMonster(speciesId, level) {
-    const sp = getSpecies(speciesId);
-    const maxHp = Math.floor(sp.baseHp + level * 9);
-    return {
-      uid: Math.random().toString(36).slice(2, 9),
-      speciesId: sp.id,
-      level,
-      xp: 0,
-      maxXp: level * 45,
-      hp: maxHp,
-      maxHp,
-      atk: Math.floor(sp.baseAtk + level * 2.6)
-    };
-  }
-
-  // --- Procedural Handcrafted Pixel-Art Monster Drawer ---
-  function drawMonsterSprite(c, speciesId, cx, cy, scale, t, flipX = false) {
-    const sp = getSpecies(speciesId);
-    c.save();
-    c.translate(cx, cy + Math.sin(t * 4) * 2.5);
-    if (flipX) c.scale(-1, 1);
-    c.scale(scale, scale);
-
-    // Shadow
-    c.fillStyle = "rgba(0,0,0,0.35)";
-    c.beginPath(); c.ellipse(0, 14, 12, 4, 0, 0, Math.PI * 2); c.fill();
-
-    // Legendary aura
-    if (sp.legendary) {
-      c.strokeStyle = sp.accent;
-      c.lineWidth = 1.6;
-      c.globalAlpha = 0.55 + Math.sin(t * 6) * 0.25;
-      c.beginPath(); c.arc(0, 0, 17 + Math.sin(t * 5) * 2, 0, Math.PI * 2); c.stroke();
-      c.globalAlpha = 1;
-    }
-
-    // Wings / Tail by shape
-    c.fillStyle = sp.accent;
-    if (sp.shape === "dragon" || sp.shape === "bird") {
-      const flap = Math.sin(t * 7) * 4;
-      c.beginPath(); c.moveTo(-6, -2); c.lineTo(-19, -12 + flap); c.lineTo(-14, 4); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(6, -2); c.lineTo(19, -12 + flap); c.lineTo(14, 4); c.closePath(); c.fill();
-    } else if (sp.shape === "fox" || sp.shape === "cat") {
-      c.beginPath(); c.moveTo(-8, 5); c.quadraticCurveTo(-18, -2, -13, -10); c.quadraticCurveTo(-8, -4, -6, 6); c.fill();
-    } else if (sp.shape === "fin" || sp.shape === "serpent") {
-      c.beginPath(); c.moveTo(-10, 4); c.lineTo(-18, -4); c.lineTo(-16, 10); c.closePath(); c.fill();
-    }
-
-    // Main blocky-chibi body with outline
-    c.fillStyle = sp.color;
-    c.strokeStyle = "#0b1120";
-    c.lineWidth = 2;
-    if (sp.shape === "golem" || sp.shape === "bear") {
-      c.beginPath(); c.roundRect(-12, -11, 24, 23, 6); c.fill(); c.stroke();
-    } else if (sp.shape === "serpent") {
-      c.beginPath(); c.roundRect(-9, -14, 18, 26, 8); c.fill(); c.stroke();
-    } else {
-      c.beginPath(); c.roundRect(-10, -10, 20, 20, 7); c.fill(); c.stroke();
-    }
-
-    // Ears / Horns / Crest
-    c.fillStyle = sp.accent;
-    if (sp.shape === "fox" || sp.shape === "cat") {
-      c.beginPath(); c.moveTo(-8, -9); c.lineTo(-10, -18); c.lineTo(-2, -10); c.fill();
-      c.beginPath(); c.moveTo(8, -9); c.lineTo(10, -18); c.lineTo(2, -10); c.fill();
-    } else if (sp.shape === "dragon") {
-      c.beginPath(); c.moveTo(-6, -10); c.lineTo(-10, -19); c.lineTo(-1, -10); c.fill();
-      c.beginPath(); c.moveTo(6, -10); c.lineTo(10, -19); c.lineTo(1, -10); c.fill();
-    } else if (sp.shape === "sprout") {
-      c.beginPath(); c.ellipse(-4, -14, 5, 3, -0.5, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.ellipse(4, -14, 5, 3, 0.5, 0, Math.PI * 2); c.fill();
-    } else if (sp.shape === "bird") {
-      c.fillStyle = "#fbbf24";
-      c.beginPath(); c.moveTo(8, -2); c.lineTo(15, 1); c.lineTo(8, 4); c.closePath(); c.fill();
-    }
-
-    // Belly highlight
-    c.fillStyle = "rgba(255,255,255,0.22)";
-    c.beginPath(); c.roundRect(-6, 1, 12, 7, 3); c.fill();
-
-    // Expressive eyes
-    c.fillStyle = "#ffffff";
-    c.fillRect(-5, -5, 4, 4);
-    c.fillRect(3, -5, 4, 4);
-    c.fillStyle = "#0b1120";
-    c.fillRect(-3, -4, 2, 3);
-    c.fillRect(5, -4, 2, 3);
-
-    c.restore();
-  }
-
-  // --- Save State & World Generation ---
-  const defaultState = {
-    px: 27 * TILE, py: 27 * TILE,
-    facingX: 1, facingY: 0,
-    gold: 120,
-    inv: { wood: 10, stone: 8, goldOre: 2, diamond: 0, ball: 8, greatBall: 2, masterBall: 1, potion: 4, plank: 12, cobble: 8 },
-    selectedSlot: 0,
-    party: [makeMonster(1, 5), makeMonster(3, 4)],
-    storage: [],
-    caughtSpecies: [1, 3],
-    modifiedTiles: {}
+  const TYPE_CHART = {
+    FIRE:   { GRASS: 1.6, ICE: 1.6, WATER: 0.65 },
+    WATER:  { FIRE: 1.6, GRASS: 0.65, DRAGON: 0.75 },
+    GRASS:  { WATER: 1.6, FIRE: 0.65, DRAGON: 0.75 },
+    ELEC:   { WATER: 1.6, GRASS: 0.75 },
+    ICE:    { GRASS: 1.6, DRAGON: 1.6, FIRE: 0.65 },
+    DARK:   { ELEC: 1.35, DRAGON: 1.25 },
+    DRAGON: { DRAGON: 1.6, ELEC: 1.25 }
   };
-  const S = Kit.load("pokecraft", defaultState);
-  if (!S.party || S.party.length === 0) S.party = [makeMonster(1, 5)];
 
-  // Deterministic procedural biome map
-  const map = new Uint8Array(MAP_W * MAP_H);
-  function hash2(x, y) {
-    let n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-    return n - Math.floor(n);
+  const RECIPES = [
+    { id: "ball",   name: "3× Cầu Thường",       out: "ball",       qty: 3, gold: 30,  req: { stone: 2 } },
+    { id: "great",  name: "2× Siêu Cầu",         out: "greatBall",  qty: 2, gold: 60,  req: { goldOre: 1 } },
+    { id: "master", name: "1× Cầu Thần Ấn",      out: "masterBall", qty: 1, gold: 200, req: { diamond: 2 } },
+    { id: "potion", name: "3× Bình Sinh Lực",    out: "potion",     qty: 3, gold: 30,  req: { wood: 2 } },
+    { id: "plank",  name: "4× Ván Gỗ",           out: "plank",      qty: 4, gold: 0,   req: { wood: 1 } },
+    { id: "cobble", name: "2× Đá Cuội Xây Dựng", out: "cobble",     qty: 2, gold: 0,   req: { stone: 2 } }
+  ];
+
+  // Block definitions & atlas tile coords [col, row] on 3x3 blocks_atlas.png
+  const BLOCKS = {
+    0:  { code: "AIR",        name: "Không Khí",   solid: false },
+    1:  { code: "GRASS",      name: "Cỏ",          solid: true, top: [0,0], side: [1,0], bot: [2,0], drop: "dirt", qty: 1, placeFrom: "dirt" },
+    2:  { code: "DIRT",       name: "Đất",         solid: true, top: [2,0], side: [2,0], bot: [2,0], drop: "dirt", qty: 1, placeFrom: "dirt" },
+    3:  { code: "WATER",      name: "Nước",        solid: false, color: 0x0ea5e9 },
+    4:  { code: "SAND",       name: "Cát",         solid: true, top: [1,0], side: [2,0], bot: [2,0], drop: "sand", qty: 1, placeFrom: "sand" },
+    5:  { code: "TREE_LOG",   name: "Thân Gỗ",     solid: true, top: [1,2], side: [0,2], bot: [0,2], drop: "wood", qty: 2, placeFrom: "wood" },
+    6:  { code: "LEAVES",     name: "Lá Cây",      solid: true, top: [0,0], side: [0,0], bot: [0,0], drop: null, gold: 2 },
+    7:  { code: "STONE",      name: "Đá",          solid: true, top: [0,1], side: [0,1], bot: [0,1], drop: "stone", qty: 2, placeFrom: "stone" },
+    8:  { code: "ORE_GOLD",   name: "Quặng Vàng",  solid: true, top: [1,1], side: [1,1], bot: [1,1], drop: "goldOre", qty: 1, gold: 35 },
+    9:  { code: "ORE_DIAMOND",name: "Kim Cương",   solid: true, top: [2,1], side: [2,1], bot: [2,1], drop: "diamond", qty: 1, gold: 90 },
+    10: { code: "WOOD_PLANK", name: "Ván Gỗ",      solid: true, top: [1,2], side: [1,2], bot: [1,2], drop: "plank", qty: 1, placeFrom: "plank" },
+    11: { code: "LAVA",       name: "Dung Nham",   solid: true, top: [2,2], side: [2,2], bot: [2,2], drop: "stone", qty: 1 }
+  };
+
+  const HOTBAR_ITEMS = [
+    { key: "pick",   label: "Cuốc",   blockId: null },
+    { key: "dirt",   label: "Đất",    blockId: 2 },
+    { key: "wood",   label: "Gỗ",     blockId: 5 },
+    { key: "plank",  label: "Ván",    blockId: 10 },
+    { key: "stone",  label: "Đá",     blockId: 7 },
+    { key: "sand",   label: "Cát",    blockId: 4 },
+    { key: "ball",   label: "Cầu",    blockId: null },
+    { key: "potion", label: "Bình",   blockId: null }
+  ];
+
+  // --- Player & World State ---
+  const CHUNK_SIZE = 16;
+  const WORLD_H = 36;
+  const RENDER_RADIUS = 2; // 5x5 chunks around player (80x80 blocks loaded)
+
+  let st = {
+    seed: 1337,
+    px: 8.5, py: 20.0, pz: 8.5,
+    vx: 0, vy: 0, vz: 0,
+    yaw: 0, pitch: -0.15,
+    onGround: false,
+    tppMode: false,
+    selectedSlot: 0,
+    gold: 120,
+    inv: { wood: 12, stone: 8, dirt: 16, sand: 4, plank: 4, goldOre: 0, diamond: 0, ball: 8, greatBall: 2, masterBall: 0, potion: 4 },
+    party: [],
+    storage: [],
+    pokedex: [1],
+    tutorialStep: 0
+  };
+
+  const worldOverrides = new Map(); // "x,y,z" -> blockId
+  const pendingWorldEdits = [];
+  let wildMobs = [];
+  let modalOpen = false;
+  let battle = null;
+  let gameReady = false;
+  let lowPerf = false;
+
+  // --- Three.js Setup ---
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setClearColor(0x0ea5e9, 1);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x7dd3fc, 0.015);
+  const camera = new THREE.PerspectiveCamera(72, 16 / 9, 0.1, 140);
+
+  const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.92);
+  scene.add(hemiLight);
+  const sunLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+  sunLight.position.set(28, 48, 22);
+  scene.add(sunLight);
+
+  const texLoader = new THREE.TextureLoader();
+  const atlasTex = texLoader.load("assets/blocks_atlas.png");
+  atlasTex.magFilter = THREE.NearestFilter;
+  atlasTex.minFilter = THREE.NearestFilter;
+  atlasTex.colorSpace = THREE.SRGBColorSpace;
+  const voxelMat = new THREE.MeshLambertMaterial({ map: atlasTex });
+
+  // Highlight wireframe box for targeted block
+  const targetBox = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.01, 1.01)),
+    new THREE.LineBasicMaterial({ color: 0xfacc15 })
+  );
+  targetBox.visible = false;
+  scene.add(targetBox);
+
+  // 3D Trainer Model for TPP camera toggle
+  const playerMesh = new THREE.Group();
+  const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 0.35), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+  pBody.position.y = 0.8;
+  const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshLambertMaterial({ color: 0xfde68a }));
+  pHead.position.y = 1.45;
+  const pLegs = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.3), new THREE.MeshLambertMaterial({ color: 0x1d4ed8 }));
+  pLegs.position.y = 0.28;
+  playerMesh.add(pBody, pHead, pLegs);
+  playerMesh.visible = false;
+  scene.add(playerMesh);
+
+  // Procedural Noise & Biome Helpers
+  function hash2(x, z) {
+    let h = Math.imul(x ^ st.seed, 374761393) + Math.imul(z ^ (st.seed * 7), 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
   }
-  function getBiomeAt(tx, ty) {
-    if (tx < 14 && ty < 14) return "snow";
-    if (tx > 39 && ty < 14) return "volcano";
-    if (ty > 39) return "beach";
-    if (tx < 16 && ty >= 14) return "forest";
-    if (tx > 37 && ty >= 14) return "mountain";
-    return "meadow";
+
+  function smoothNoise(x, z) {
+    const x0 = Math.floor(x), z0 = Math.floor(z);
+    const fx = x - x0, fz = z - z0;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(x0, z0), b = hash2(x0 + 1, z0);
+    const c = hash2(x0, z0 + 1), d = hash2(x0 + 1, z0 + 1);
+    return (a * (1 - ux) + b * ux) * (1 - uz) + (c * (1 - ux) + d * ux) * uz;
   }
-  function initMap() {
-    for (let y = 0; y < MAP_H; y++) {
-      for (let x = 0; x < MAP_W; x++) {
-        const b = getBiomeAt(x, y);
-        const r = hash2(x, y);
-        let tile = BLOCK.GRASS;
-        if (b === "snow") tile = r < 0.14 ? BLOCK.STONE : (r < 0.28 ? BLOCK.TALL_GRASS : BLOCK.SNOW);
-        else if (b === "volcano") tile = r < 0.14 ? BLOCK.LAVA : (r < 0.25 ? BLOCK.ORE_DIAMOND : (r < 0.42 ? BLOCK.STONE : BLOCK.COBBLE));
-        else if (b === "beach") tile = y > 48 ? BLOCK.WATER : (r < 0.12 ? BLOCK.WATER : BLOCK.SAND);
-        else if (b === "forest") tile = r < 0.26 ? BLOCK.TREE : (r < 0.50 ? BLOCK.TALL_GRASS : BLOCK.GRASS);
-        else if (b === "mountain") tile = r < 0.08 ? BLOCK.ORE_DIAMOND : (r < 0.22 ? BLOCK.ORE_GOLD : (r < 0.44 ? BLOCK.STONE : BLOCK.GRASS));
-        else tile = r < 0.10 ? BLOCK.TREE : (r < 0.30 ? BLOCK.TALL_GRASS : BLOCK.GRASS);
-        if (Math.abs(x - 27) <= 2 && Math.abs(y - 27) <= 2) tile = BLOCK.GRASS;
-        map[y * MAP_W + x] = tile;
+
+  function biomeAt(x, z) {
+    const t = smoothNoise(x * 0.018, z * 0.018);
+    if (t < 0.22) return { id: "beach", label: "Bờ Biển" };
+    if (t < 0.48) return { id: "meadow", label: "Đồng Cỏ" };
+    if (t < 0.68) return { id: "forest", label: "Rừng Rậm" };
+    if (t < 0.85) return { id: "mountain", label: "Núi Đá" };
+    return smoothNoise(x * 0.05 + 99, z * 0.05 + 99) > 0.5
+      ? { id: "volcano", label: "Núi Lửa" }
+      : { id: "snow", label: "Đồi Tuyết" };
+  }
+
+  function baseHeightAt(x, z) {
+    const n1 = smoothNoise(x * 0.04, z * 0.04) * 9;
+    const n2 = smoothNoise(x * 0.12, z * 0.12) * 3.5;
+    return Math.max(5, Math.min(26, Math.floor(8 + n1 + n2)));
+  }
+
+  function getProceduralBlock(x, y, z) {
+    if (y <= 0) return 7;
+    if (y >= WORLD_H) return 0;
+    const b = biomeAt(x, z).id;
+    const h = baseHeightAt(x, z);
+    if (y > h) {
+      // Sparse procedural trees on meadow/forest
+      if (y <= h + 4 && (b === "forest" || b === "meadow")) {
+        const tx = Math.floor(x / 5) * 5 + 2;
+        const tz = Math.floor(z / 5) * 5 + 2;
+        if (hash2(tx, tz) > (b === "forest" ? 0.52 : 0.82)) {
+          const th = baseHeightAt(tx, tz);
+          if (x === tx && z === tz && y <= th + 3) return 5;
+          if (y >= th + 3 && y <= th + 4 && Math.abs(x - tx) <= 1 && Math.abs(z - tz) <= 1) return 6;
+        }
+      }
+      return 0;
+    }
+    if (y === h) {
+      if (b === "beach") return 4;
+      if (b === "volcano") return hash2(x, z) > 0.85 ? 11 : 7;
+      if (b === "mountain") return 7;
+      return 1;
+    }
+    if (y >= h - 2) return b === "mountain" ? 7 : 2;
+    const r = hash2(x * 31 + y, z * 17 - y);
+    if (y <= 6 && r > 0.965) return 9; // diamond
+    if (y <= 11 && r > 0.93) return 8; // gold ore
+    return 7;
+  }
+
+  function getBlock(x, y, z) {
+    const k = `${x},${y},${z}`;
+    if (worldOverrides.has(k)) return worldOverrides.get(k);
+    return getProceduralBlock(x, y, z);
+  }
+
+  function isSolid(x, y, z) {
+    const id = getBlock(x, y, z);
+    return !!(BLOCKS[id] && BLOCKS[id].solid);
+  }
+
+  // --- Chunk Mesh Builder (Face Culling + Atlas UV) ---
+  const chunkMeshes = new Map();
+  const FACES = [
+    { dir: [1, 0, 0],  corners: [[1,0,1],[1,0,0],[1,1,0],[1,1,1]], role: "side", shade: 0.86 },
+    { dir: [-1, 0, 0], corners: [[0,0,0],[0,0,1],[0,1,1],[0,1,0]], role: "side", shade: 0.80 },
+    { dir: [0, 1, 0],  corners: [[0,1,1],[1,1,1],[1,1,0],[0,1,0]], role: "top",  shade: 1.00 },
+    { dir: [0, -1, 0], corners: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]], role: "bot",  shade: 0.65 },
+    { dir: [0, 0, 1],  corners: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]], role: "side", shade: 0.92 },
+    { dir: [0, 0, -1], corners: [[1,0,0],[0,0,0],[0,1,0],[1,1,0]], role: "side", shade: 0.74 }
+  ];
+
+  function rebuildChunk(cx, cz) {
+    const key = `${cx},${cz}`;
+    const old = chunkMeshes.get(key);
+    if (old) { scene.remove(old); old.geometry.dispose(); chunkMeshes.delete(key); }
+
+    const pos = [], norm = [], uvs = [], cols = [], idx = [];
+    const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
+    let vCount = 0;
+
+    for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
+      for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
+        for (let y = 0; y < WORLD_H; y++) {
+          const bid = getBlock(x, y, z);
+          const bInfo = BLOCKS[bid];
+          if (!bInfo || !bInfo.solid) continue;
+
+          for (const f of FACES) {
+            if (isSolid(x + f.dir[0], y + f.dir[1], z + f.dir[2])) continue;
+            const tile = bInfo[f.role] || [0, 1];
+            const pad = 0.004;
+            const u0 = tile[0] / 3 + pad;
+            const u1 = (tile[0] + 1) / 3 - pad;
+            const v1 = 1 - tile[1] / 3 - pad;
+            const v0 = 1 - (tile[1] + 1) / 3 + pad;
+            const tileUvs = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+
+            for (let i = 0; i < 4; i++) {
+              const c = f.corners[i];
+              pos.push(x + c[0], y + c[1], z + c[2]);
+              norm.push(f.dir[0], f.dir[1], f.dir[2]);
+              uvs.push(tileUvs[i][0], tileUvs[i][1]);
+              cols.push(f.shade, f.shade, f.shade);
+            }
+            idx.push(vCount, vCount + 1, vCount + 2, vCount, vCount + 2, vCount + 3);
+            vCount += 4;
+          }
+        }
       }
     }
-    map[27 * MAP_W + 28] = BLOCK.CAMPFIRE;
-    for (const key in S.modifiedTiles) {
-      const idx = parseInt(key, 10);
-      if (idx >= 0 && idx < map.length) map[idx] = S.modifiedTiles[key];
+
+    if (vCount === 0) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(idx);
+    const mesh = new THREE.Mesh(geo, voxelMat);
+    scene.add(mesh);
+    chunkMeshes.set(key, mesh);
+  }
+
+  function ensureChunksAroundPlayer() {
+    const pcx = Math.floor(st.px / CHUNK_SIZE);
+    const pcz = Math.floor(st.pz / CHUNK_SIZE);
+    for (const [k, mesh] of chunkMeshes.entries()) {
+      const [cx, cz] = k.split(",").map(Number);
+      if (Math.abs(cx - pcx) > RENDER_RADIUS + 1 || Math.abs(cz - pcz) > RENDER_RADIUS + 1) {
+        scene.remove(mesh); mesh.geometry.dispose(); chunkMeshes.delete(k);
+      }
+    }
+    for (let dx = -RENDER_RADIUS; dx <= RENDER_RADIUS; dx++) {
+      for (let dz = -RENDER_RADIUS; dz <= RENDER_RADIUS; dz++) {
+        const k = `${pcx + dx},${pcz + dz}`;
+        if (!chunkMeshes.has(k)) rebuildChunk(pcx + dx, pcz + dz);
+      }
     }
   }
-  initMap();
 
-  function setTile(tx, ty, val) {
-    if (tx < 1 || ty < 1 || tx >= MAP_W - 1 || ty >= MAP_H - 1) return;
-    const idx = ty * MAP_W + tx;
-    map[idx] = val;
-    S.modifiedTiles[idx] = val;
-    Kit.save("pokecraft", S);
+  function rebuildNeighborChunksAt(x, z) {
+    const cx = Math.floor(x / CHUNK_SIZE), cz = Math.floor(z / CHUNK_SIZE);
+    rebuildChunk(cx, cz);
+    const lx = ((x % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+    const lz = ((z % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+    if (lx === 0) rebuildChunk(cx - 1, cz);
+    if (lx === CHUNK_SIZE - 1) rebuildChunk(cx + 1, cz);
+    if (lz === 0) rebuildChunk(cx, cz - 1);
+    if (lz === CHUNK_SIZE - 1) rebuildChunk(cx, cz + 1);
   }
 
-  // --- Wild Roaming Monsters ---
-  const wildMons = [];
-  function spawnWildNearWorld() {
-    while (wildMons.length < 22) {
-      const tx = 2 + Math.floor(Math.random() * (MAP_W - 4));
-      const ty = 2 + Math.floor(Math.random() * (MAP_H - 4));
-      if (SOLID_BLOCKS.has(map[ty * MAP_W + tx])) continue;
-      if (Math.hypot(tx * TILE - S.px, ty * TILE - S.py) < 160) continue;
-      const biome = getBiomeAt(tx, ty);
-      const pool = SPECIES.filter((sp) => sp.biome === biome && (!sp.legendary || Math.random() < 0.08));
-      const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : SPECIES[0];
-      const lvBase = biome === "meadow" ? 3 : biome === "beach" ? 5 : biome === "forest" ? 7 : biome === "snow" ? 10 : biome === "mountain" ? 11 : 14;
-      const lv = lvBase + Math.floor(Math.random() * 4);
-      wildMons.push({
-        mon: makeMonster(pick.id, lv),
-        x: tx * TILE + TILE / 2,
-        y: ty * TILE + TILE / 2,
-        vx: 0, vy: 0, moveTimer: Math.random() * 2
+  // --- 3D Creatures ---
+  function buildCreatureMesh(sp) {
+    const g = new THREE.Group();
+    const matMain = new THREE.MeshLambertMaterial({ color: sp.color });
+    const matAcc = new THREE.MeshLambertMaterial({ color: sp.accent });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.9), matMain);
+    body.position.y = 0.45;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.55), matAcc);
+    head.position.set(0, 0.95, 0.35);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.08), eyeMat);
+    eyeL.position.set(-0.14, 1.0, 0.62);
+    const eyeR = eyeL.clone(); eyeR.position.x = 0.14;
+    g.add(body, head, eyeL, eyeR);
+    return g;
+  }
+
+  function spawnWildMobs() {
+    wildMobs.forEach((m) => scene.remove(m.mesh));
+    wildMobs = [];
+    for (let i = 0; i < 12; i++) {
+      const sp = SPECIES[Math.floor(Math.random() * SPECIES.length)];
+      const angle = (i / 12) * Math.PI * 2;
+      const dist = 10 + (i % 4) * 7;
+      const wx = Math.round(st.px + Math.cos(angle) * dist) + 0.5;
+      const wz = Math.round(st.pz + Math.sin(angle) * dist) + 0.5;
+      const wy = baseHeightAt(Math.floor(wx), Math.floor(wz)) + 1;
+      const mesh = buildCreatureMesh(sp);
+      mesh.position.set(wx, wy, wz);
+      scene.add(mesh);
+      wildMobs.push({
+        sp, level: 3 + (i % 10),
+        x: wx, y: wy, z: wz,
+        vx: (Math.random() - 0.5) * 1.4,
+        vz: (Math.random() - 0.5) * 1.4,
+        mesh
       });
     }
   }
-  spawnWildNearWorld();
 
-  // --- Hotbar ---
-  const HOTBAR_ITEMS = [
-    { key: "plank", label: "Gỗ", color: "#b45309", placeBlock: BLOCK.WOOD_PLANK },
-    { key: "cobble", label: "Đá", color: "#64748b", placeBlock: BLOCK.COBBLE },
-    { key: "wood", label: "Cây", color: "#78350f", placeBlock: BLOCK.TREE },
-    { key: "ball", label: "Cầu", color: "#ef4444", placeBlock: null },
-    { key: "greatBall", label: "Siêu", color: "#38bdf8", placeBlock: null },
-    { key: "potion", label: "Máu", color: "#10b981", placeBlock: null }
-  ];
+  // --- Cloud Sync Helpers ---
+  function applyCloudState(data) {
+    if (!data || !data.player) return;
+    const p = data.player;
+    st.px = Number(p.px || 8.5);
+    st.py = Number(p.py || 20.0);
+    st.pz = Number(p.pz || 8.5);
+    st.yaw = Number(p.yaw || 0);
+    st.pitch = Number(p.pitch || -0.15);
+    st.gold = Number(p.gold || 0);
+    st.selectedSlot = Number(p.selected_slot || 0);
+    if (data.world && data.world.seed) st.seed = Number(data.world.seed);
 
-  function renderHotbar() {
-    const el = document.getElementById("hotbar");
-    el.innerHTML = "";
-    HOTBAR_ITEMS.forEach((it, idx) => {
-      const div = document.createElement("div");
-      div.className = "hb-slot" + (S.selectedSlot === idx ? " sel" : "");
-      div.innerHTML = `<div class="hb-swatch" style="background:${it.color}"></div><span>${it.label}</span><span class="hb-cnt">${S.inv[it.key] || 0}</span>`;
-      div.onclick = () => { S.selectedSlot = idx; renderHotbar(); };
-      el.appendChild(div);
-    });
-  }
-  renderHotbar();
-
-  // --- Mine / Build / Battle Actions ---
-  function targetTilePos() {
-    const tx = Math.floor((S.px + S.facingX * TILE * 0.9) / TILE);
-    const ty = Math.floor((S.py + S.facingY * TILE * 0.9) / TILE);
-    return { tx, ty };
-  }
-
-  function doMine() {
-    const { tx, ty } = targetTilePos();
-    if (tx < 1 || ty < 1 || tx >= MAP_W - 1 || ty >= MAP_H - 1) return;
-    const b = map[ty * MAP_W + tx];
-    if (b === BLOCK.TREE) {
-      setTile(tx, ty, BLOCK.GRASS);
-      S.inv.wood = (S.inv.wood || 0) + 2;
-      S.inv.plank = (S.inv.plank || 0) + 2;
-      Kit.sfx.mine(); fx.burst(tx * TILE + 18, ty * TILE + 18, "#854d0e", 10);
-      fx.floatText(tx * TILE + 18, ty * TILE, "+2 Gỗ", "#fbbf24", 12);
-    } else if (b === BLOCK.STONE || b === BLOCK.COBBLE || b === BLOCK.WOOD_PLANK) {
-      setTile(tx, ty, BLOCK.GRASS);
-      S.inv.stone = (S.inv.stone || 0) + 2;
-      S.inv.cobble = (S.inv.cobble || 0) + 2;
-      Kit.sfx.mine(); fx.burst(tx * TILE + 18, ty * TILE + 18, "#94a3b8", 10);
-      fx.floatText(tx * TILE + 18, ty * TILE, "+2 Đá", "#cbd5e1", 12);
-    } else if (b === BLOCK.ORE_GOLD) {
-      setTile(tx, ty, BLOCK.GRASS);
-      S.inv.goldOre = (S.inv.goldOre || 0) + 1; S.gold += 35;
-      Kit.sfx.coin(); fx.burst(tx * TILE + 18, ty * TILE + 18, "#facc15", 14);
-      fx.floatText(tx * TILE + 18, ty * TILE, "+1 Quặng Vàng", "#facc15", 13);
-    } else if (b === BLOCK.ORE_DIAMOND) {
-      setTile(tx, ty, BLOCK.GRASS);
-      S.inv.diamond = (S.inv.diamond || 0) + 1; S.gold += 90;
-      Kit.sfx.levelUp(); fx.burst(tx * TILE + 18, ty * TILE + 18, "#38bdf8", 18);
-      fx.floatText(tx * TILE + 18, ty * TILE, "+1 Kim Cương!", "#38bdf8", 13);
-    } else if (b === BLOCK.TALL_GRASS) {
-      setTile(tx, ty, BLOCK.GRASS);
-      S.gold += 5; Kit.sfx.mine();
-    } else {
-      Kit.toast(toastEl, "Hướng về Cây, Đá hoặc Quặng để đào!");
+    worldOverrides.clear();
+    if (Array.isArray(data.worldBlockChanges)) {
+      data.worldBlockChanges.forEach((b) => worldOverrides.set(`${b.x},${b.y},${b.z}`, Number(b.blockId)));
     }
-    Kit.save("pokecraft", S);
-    renderHotbar();
-    updateTopHud();
-  }
-
-  function doBuild() {
-    const it = HOTBAR_ITEMS[S.selectedSlot];
-    if (!it || it.placeBlock === null) {
-      Kit.toast(toastEl, "Chọn ô Gỗ hoặc Đá trên thanh dưới để xây khối!");
-      return;
+    if (data.inv) {
+      Object.entries(data.inv).forEach(([k, v]) => { st.inv[k] = Number(v || 0); });
     }
-    if ((S.inv[it.key] || 0) <= 0) {
-      Kit.toast(toastEl, "Hết vật liệu! Hãy đào thêm Cây hoặc Đá.");
-      return;
-    }
-    const { tx, ty } = targetTilePos();
-    const cur = map[ty * MAP_W + tx];
-    if (cur === BLOCK.CAMPFIRE) return;
-    S.inv[it.key]--;
-    setTile(tx, ty, it.placeBlock);
-    Kit.sfx.mine();
-    fx.burst(tx * TILE + 18, ty * TILE + 18, it.color, 8);
+    st.party = (data.party || []).map(mapCreatureRow);
+    st.storage = (data.storage || []).map(mapCreatureRow);
+    st.pokedex = Array.isArray(data.pokedex) && data.pokedex.length ? data.pokedex.map(Number) : [1];
+    ensureChunksAroundPlayer();
+    syncHud();
     renderHotbar();
   }
 
-  function findNearestWild(maxDist = 110) {
-    let best = null, bestD = maxDist;
-    for (const w of wildMons) {
-      const d = Math.hypot(w.x - S.px, w.y - S.py);
-      if (d < bestD) { best = w; bestD = d; }
-    }
-    return best;
+  function mapCreatureRow(r) {
+    const sp = SPECIES.find((s) => s.id === Number(r.species_id)) || SPECIES[0];
+    return {
+      id: r.id,
+      speciesId: Number(r.species_id),
+      name: sp.name, type: sp.type, color: sp.color, skills: sp.skills,
+      level: Number(r.level || 1),
+      xp: Number(r.xp || 0), maxXp: Number(r.max_xp || 45),
+      hp: Number(r.hp || 60), maxHp: Number(r.max_hp || 60),
+      atk: Number(r.atk || 15)
+    };
   }
 
-  // --- Turn-Based Battle Engine ---
-  let battle = null;
-  const battleModal = document.getElementById("battleModal");
-
-  function typeMult(atkType, defType) {
-    const info = TYPES[atkType];
-    if (info && info.strong.includes(defType)) return 1.8;
-    const defInfo = TYPES[defType];
-    if (defInfo && defInfo.strong.includes(atkType)) return 0.65;
-    return 1.0;
-  }
-
-  function startBattle(wildEntry) {
-    if (battle) return;
-    const activeMon = S.party.find((m) => m.hp > 0);
-    if (!activeMon) {
-      Kit.toast(toastEl, "Đội hình hết máu! Bấm nút 'Hồi máu' góc trên phải.");
+  async function flushWorldEdits(force = false) {
+    if (!pendingWorldEdits.length) return;
+    if (!SimPcKit.cloud.isCloudActive()) {
+      SimPcKit.save("pokecraft", { ...st, edits: Array.from(worldOverrides.entries()) });
       return;
     }
-    battle = { wildEntry, playerMon: activeMon, busy: false };
-    battleModal.classList.add("open");
-    document.getElementById("battleLog").textContent =
-      `Gặp ${getSpecies(wildEntry.mon.speciesId).name} (Lv.${wildEntry.mon.level}) hoang dã! Chọn chiêu hoặc ném Cầu Bắt Thú.`;
-    Kit.sfx.boss();
-    renderBattleUi();
-  }
-
-  function renderBattleUi() {
-    if (!battle) return;
-    const pm = battle.playerMon, wm = battle.wildEntry.mon;
-    const pSp = getSpecies(pm.speciesId), wSp = getSpecies(wm.speciesId);
-    const pType = TYPES[pSp.type], wType = TYPES[wSp.type];
-
-    document.getElementById("playerMonInfo").innerHTML =
-      `${pSp.name} Lv.${pm.level} <span class="type-pill" style="background:${pType.color}">${pType.name}</span>`;
-    document.getElementById("playerMonHp").style.width = `${Math.max(0, (pm.hp / pm.maxHp) * 100)}%`;
-    document.getElementById("playerMonSub").textContent = `HP ${pm.hp}/${pm.maxHp} • ATK ${pm.atk}`;
-
-    document.getElementById("wildMonInfo").innerHTML =
-      `${wSp.name} Lv.${wm.level} <span class="type-pill" style="background:${wType.color}">${wType.name}</span>`;
-    document.getElementById("wildMonHp").style.width = `${Math.max(0, (wm.hp / wm.maxHp) * 100)}%`;
-    document.getElementById("wildMonSub").textContent = `HP ${wm.hp}/${wm.maxHp} ${wSp.legendary ? "★ HUYỀN THOẠI" : ""}`;
-
-    const pc = document.getElementById("playerMonCanvas").getContext("2d");
-    pc.clearRect(0, 0, 84, 84);
-    drawMonsterSprite(pc, pm.speciesId, 42, 46, 2.0, performance.now() / 1000, false);
-
-    const wc = document.getElementById("wildMonCanvas").getContext("2d");
-    wc.clearRect(0, 0, 84, 84);
-    drawMonsterSprite(wc, wm.speciesId, 42, 46, 2.0, performance.now() / 1000, true);
-
-    const skillsEl = document.getElementById("battleSkills");
-    skillsEl.innerHTML = "";
-    pSp.skills.forEach((sk, idx) => {
-      const btn = document.createElement("button");
-      btn.className = "btn" + (idx === 1 || idx === 2 ? " btn-blue" : "");
-      btn.textContent = `${sk} ${idx === 3 ? "(Hồi/Buff)" : idx === 2 ? "(Mạnh)" : ""}`;
-      btn.onclick = () => executePlayerSkill(idx);
-      skillsEl.appendChild(btn);
+    const batch = pendingWorldEdits.splice(0, 64);
+    const res = await SimPcKit.cloud.runRpc("rpc_pc_apply_world_edits", {
+      p_edits: batch,
+      p_operation_id: SimPcKit.uuid()
     });
-
-    document.getElementById("btnThrowNormal").textContent = `Cầu (${S.inv.ball || 0})`;
-    document.getElementById("btnThrowGreat").textContent = `Siêu (${S.inv.greatBall || 0})`;
-    document.getElementById("btnThrowMaster").textContent = `Master (${S.inv.masterBall || 0})`;
-    document.getElementById("btnBattlePotion").textContent = `Hồi HP (${S.inv.potion || 0})`;
+    if (res.ok && res.data && res.data.state) {
+      applyCloudState(res.data.state);
+    } else if (pendingWorldEdits.length < 128) {
+      pendingWorldEdits.unshift(...batch);
+    }
   }
 
-  function enemyTurn() {
-    if (!battle) return;
-    const pm = battle.playerMon, wm = battle.wildEntry.mon;
-    const pSp = getSpecies(pm.speciesId), wSp = getSpecies(wm.speciesId);
-    const mult = typeMult(wSp.type, pSp.type);
-    const dmg = Math.max(4, Math.floor(wm.atk * (0.85 + Math.random() * 0.35) * mult));
-    pm.hp = Math.max(0, pm.hp - dmg);
-    Kit.sfx.hit();
-    document.getElementById("battleLog").textContent =
-      `${wSp.name} dùng ${wSp.skills[Math.floor(Math.random() * 3)]} gây ${dmg} sát thương!`;
-    if (pm.hp <= 0) {
-      const next = S.party.find((m) => m.hp > 0);
-      if (next) {
-        battle.playerMon = next;
-        document.getElementById("battleLog").textContent += ` Tung ${getSpecies(next.speciesId).name} ra chiến đấu!`;
-      } else {
-        document.getElementById("battleLog").textContent = "Đội hình đã kiệt sức! Trở về trại lửa hồi phục.";
-        setTimeout(() => { healAllParty(); closeBattle(); }, 1000);
-        return;
-      }
-    }
-    battle.busy = false;
-    Kit.save("pokecraft", S);
-    renderBattleUi();
-  }
-
-  function grantBattleVictory() {
-    const wm = battle.wildEntry.mon;
-    const pm = battle.playerMon;
-    const xpGain = 22 + wm.level * 14;
-    const goldGain = 25 + wm.level * 8;
-    S.gold += goldGain;
-    pm.xp += xpGain;
-    let extraMsg = "";
-    while (pm.xp >= pm.maxXp) {
-      pm.xp -= pm.maxXp;
-      pm.level++;
-      pm.maxXp = pm.level * 45;
-      const sp = getSpecies(pm.speciesId);
-      pm.maxHp = Math.floor(sp.baseHp + pm.level * 9);
-      pm.atk = Math.floor(sp.baseAtk + pm.level * 2.6);
-      pm.hp = pm.maxHp;
-      Kit.sfx.levelUp();
-      extraMsg = ` LÊN CẤP Lv.${pm.level}!`;
-      if (sp.evoAt && pm.level >= sp.evoAt && sp.evoTo) {
-        pm.speciesId = sp.evoTo;
-        const evoSp = getSpecies(sp.evoTo);
-        pm.maxHp = Math.floor(evoSp.baseHp + pm.level * 9);
-        pm.atk = Math.floor(evoSp.baseAtk + pm.level * 2.6);
-        pm.hp = pm.maxHp;
-        if (!S.caughtSpecies.includes(evoSp.id)) S.caughtSpecies.push(evoSp.id);
-        extraMsg += ` TIẾN HÓA THÀNH ${evoSp.name.toUpperCase()}!`;
-      }
-    }
-    const idx = wildMons.indexOf(battle.wildEntry);
-    if (idx >= 0) wildMons.splice(idx, 1);
-    spawnWildNearWorld();
-    Kit.save("pokecraft", S);
-    document.getElementById("battleLog").textContent = `Chiến thắng! +${xpGain} XP, +${goldGain} Vàng.${extraMsg}`;
-    renderBattleUi();
-    updateTopHud();
-    setTimeout(closeBattle, 950);
-  }
-
-  function executePlayerSkill(idx) {
-    if (!battle || battle.busy) return;
-    battle.busy = true;
-    const pm = battle.playerMon, wm = battle.wildEntry.mon;
-    const pSp = getSpecies(pm.speciesId), wSp = getSpecies(wm.speciesId);
-
-    if (idx === 3) {
-      const heal = Math.floor(pm.maxHp * 0.35);
-      pm.hp = Math.min(pm.maxHp, pm.hp + heal);
-      Kit.sfx.heal();
-      document.getElementById("battleLog").textContent = `${pSp.name} dùng ${pSp.skills[3]} hồi +${heal} HP!`;
-      renderBattleUi();
-      setTimeout(enemyTurn, 550);
-      return;
-    }
-
-    const power = idx === 0 ? 1.0 : idx === 1 ? 1.25 : 1.55;
-    const mult = idx === 0 ? 1.0 : typeMult(pSp.type, wSp.type);
-    const crit = Math.random() < 0.18 ? 1.5 : 1.0;
-    const dmg = Math.max(6, Math.floor(pm.atk * power * mult * crit * (0.9 + Math.random() * 0.2)));
-    wm.hp = Math.max(0, wm.hp - dmg);
-    if (crit > 1) Kit.sfx.crit(); else Kit.sfx.hit();
-
-    const effTxt = mult > 1.2 ? " (Khắc hệ!)" : mult < 0.8 ? " (Kém hiệu quả)" : "";
-    document.getElementById("battleLog").textContent =
-      `${pSp.name} dùng ${pSp.skills[idx]} gây ${dmg} sát thương${effTxt}${crit > 1 ? " CHÍ MẠNG!" : ""}`;
-    renderBattleUi();
-
-    if (wm.hp <= 0) {
-      grantBattleVictory();
+  function queueSnapshot(immediate = false) {
+    if (SimPcKit.cloud.isCloudActive()) {
+      SimPcKit.cloud.queueSnapshot({
+        px: Number(st.px.toFixed(2)),
+        py: Number(st.py.toFixed(2)),
+        pz: Number(st.pz.toFixed(2)),
+        yaw: Number(st.yaw.toFixed(3)),
+        pitch: Number(st.pitch.toFixed(3)),
+        selected_slot: st.selectedSlot
+      }, immediate);
     } else {
-      setTimeout(enemyTurn, 550);
+      SimPcKit.save("pokecraft", { ...st, edits: Array.from(worldOverrides.entries()) });
     }
   }
 
-  function throwBall(ballType) {
-    if (!battle || battle.busy) return;
-    if ((S.inv[ballType] || 0) <= 0) {
-      Kit.toast(toastEl, "Hết loại cầu này! Vào mục 'Chế tạo' để làm thêm.");
-      return;
-    }
-    battle.busy = true;
-    S.inv[ballType]--;
-    Kit.sfx.catchTry();
-    const wm = battle.wildEntry.mon;
-    const wSp = getSpecies(wm.speciesId);
-    const hpRatio = wm.hp / wm.maxHp;
-    const baseRate = ballType === "masterBall" ? 1.0 : ballType === "greatBall" ? 0.65 : 0.40;
-    const bonus = (1 - hpRatio) * 0.48;
-    const legendPenalty = wSp.legendary && ballType !== "masterBall" ? 0.45 : 1.0;
-    const chance = Math.min(1.0, (baseRate + bonus) * legendPenalty);
-
-    document.getElementById("battleLog").textContent = "Đang ném Cầu Bắt Thú... lắc 1... 2... 3...";
-    renderBattleUi();
-    setTimeout(() => {
-      if (Math.random() <= chance) {
-        Kit.sfx.levelUp();
-        if (!S.caughtSpecies.includes(wSp.id)) S.caughtSpecies.push(wSp.id);
-        if (S.party.length < 6) S.party.push(wm); else S.storage.push(wm);
-        const idx = wildMons.indexOf(battle.wildEntry);
-        if (idx >= 0) wildMons.splice(idx, 1);
-        spawnWildNearWorld();
-        Kit.save("pokecraft", S);
-        renderHotbar();
-        updateTopHud();
-        document.getElementById("battleLog").textContent =
-          `THÀNH CÔNG! Đã thu phục ${wSp.name} (Lv.${wm.level}) vào ${S.party.length <= 6 ? "Đội hình" : "Kho thú"}!`;
-        setTimeout(closeBattle, 1000);
-      } else {
-        document.getElementById("battleLog").textContent = `${wSp.name} thoát khỏi cầu! Hãy đánh yếu máu nó trước.`;
-        Kit.save("pokecraft", S);
-        renderHotbar();
-        updateTopHud();
-        setTimeout(enemyTurn, 600);
+  // --- Raycast & Block Edit ---
+  function raycastTarget() {
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const origin = camera.position.clone();
+    let prev = null;
+    for (let t = 0.25; t <= 6.2; t += 0.12) {
+      const p = origin.clone().addScaledVector(dir, t);
+      const bx = Math.floor(p.x), by = Math.floor(p.y), bz = Math.floor(p.z);
+      const bid = getBlock(bx, by, bz);
+      if (BLOCKS[bid] && BLOCKS[bid].solid) {
+        return { x: bx, y: by, z: bz, blockId: bid, prev };
       }
-    }, 650);
+      prev = { x: bx, y: by, z: bz };
+    }
+    return null;
   }
 
-  function closeBattle() {
-    battle = null;
-    battleModal.classList.remove("open");
+  function mineTargetBlock() {
+    if (modalOpen || !gameReady) return;
+    const hit = raycastTarget();
+    if (!hit || hit.y <= 1) return;
+    const info = BLOCKS[hit.blockId];
+    worldOverrides.set(`${hit.x},${hit.y},${hit.z}`, 0);
+    rebuildNeighborChunksAt(hit.x, hit.z);
+    if (info.drop) st.inv[info.drop] = (st.inv[info.drop] || 0) + (info.qty || 1);
+    if (info.gold) st.gold += info.gold;
+    pendingWorldEdits.push({ action: "MINE", x: hit.x, y: hit.y, z: hit.z, blockId: hit.blockId });
+    SimPcKit.sfx.hit();
+    if (st.tutorialStep === 0) { st.tutorialStep = 1; updateTutorialBanner(); }
+    if (pendingWorldEdits.length >= 12) flushWorldEdits();
+    renderHotbar();
+    syncHud();
   }
 
-  function healAllParty() {
-    S.party.forEach((m) => { m.hp = m.maxHp; });
-    Kit.sfx.heal();
-    Kit.save("pokecraft", S);
-    Kit.toast(toastEl, "Đã hồi đầy HP cho toàn bộ đội hình Linh Thú!");
+  function placeHotbarBlock() {
+    if (modalOpen || !gameReady) return;
+    const item = HOTBAR_ITEMS[st.selectedSlot];
+    if (!item || !item.blockId) return;
+    if ((st.inv[item.key] || 0) <= 0) { showToast(`Hết ${item.label}!`); return; }
+    const hit = raycastTarget();
+    if (!hit || !hit.prev) return;
+    const { x, y, z } = hit.prev;
+    if (Math.floor(st.px) === x && Math.floor(st.pz) === z && (y === Math.floor(st.py) || y === Math.floor(st.py + 1))) return;
+    st.inv[item.key]--;
+    worldOverrides.set(`${x},${y},${z}`, item.blockId);
+    rebuildNeighborChunksAt(x, z);
+    pendingWorldEdits.push({ action: "PLACE", x, y, z, blockId: item.blockId });
+    SimPcKit.sfx.coin();
+    if (pendingWorldEdits.length >= 12) flushWorldEdits();
+    renderHotbar();
   }
 
-  // --- Modals (Party, Crafting, Pokédex) ---
-  const infoModal = document.getElementById("infoModal");
-  function openModal(title, html) {
-    document.getElementById("infoTitle").textContent = title;
-    document.getElementById("infoBody").innerHTML = html;
-    infoModal.classList.add("open");
-  }
-  document.getElementById("btnCloseInfo").onclick = () => infoModal.classList.remove("open");
+  // --- Turn-based Battle & Fixed Capture Toast Bug ---
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalBody = document.getElementById("modalBody");
+  function openModal(t, html) { modalOpen = true; modalTitle.textContent = t; modalBody.innerHTML = html; modalBackdrop.classList.add("open"); }
+  function closeModal() { modalOpen = false; battle = null; modalBackdrop.classList.remove("open"); }
+  document.getElementById("btnModalClose").onclick = closeModal;
 
-  document.getElementById("btnParty").onclick = () => {
-    const cards = S.party.map((m, idx) => {
-      const sp = getSpecies(m.speciesId), tp = TYPES[sp.type];
-      return `<div class="item-card">
-        <div class="hud-row" style="justify-content:space-between;">
-          <strong>#${idx + 1} ${sp.name} (Lv.${m.level})</strong>
-          <span class="type-pill" style="background:${tp.color}">${tp.name}</span>
+  function ensureStarterOffline() {
+    if (st.party.length) return;
+    const sp = SPECIES[0];
+    st.party.push({
+      id: SimPcKit.uuid(), speciesId: sp.id, name: sp.name, type: sp.type,
+      color: sp.color, skills: sp.skills, level: 5, xp: 0, maxXp: 225,
+      hp: 103, maxHp: 103, atk: 30
+    });
+  }
+
+  function startNearestBattle() {
+    if (modalOpen || !gameReady) return;
+    ensureStarterOffline();
+    const near = wildMobs.map((m) => ({ m, d: Math.hypot(m.x - st.px, m.z - st.pz) })).sort((a, b) => a.d - b.d)[0];
+    if (!near || near.d > 9) { showToast("Hãy lại gần một Linh Thú 3D để chiến đấu!"); return; }
+    const sp = near.m.sp;
+    const lv = near.m.level;
+    const wildMaxHp = Math.floor(sp.hp + lv * 8);
+    const lead = st.party[0];
+    battle = {
+      mob: near.m,
+      wild: { speciesId: sp.id, name: sp.name, type: sp.type, level: lv, hp: wildMaxHp, maxHp: wildMaxHp, atk: Math.floor(sp.atk + lv * 2.2), color: sp.color },
+      lead,
+      log: `Gặp ${sp.name} Lv.${lv} hoang dã!`
+    };
+    renderBattleModal();
+  }
+
+  function renderBattleModal() {
+    if (!battle) return;
+    const { wild, lead } = battle;
+    openModal(`⚔ Chiến Đấu: ${lead.name} vs ${wild.name}`, `
+      <div class="grid-2" style="margin-bottom:8px">
+        <div class="item-card" style="border-color:${lead.color}">
+          <b>${lead.name}</b> Lv.${lead.level} (${lead.type})<br>
+          HP: <b>${Math.max(0, lead.hp)}/${lead.maxHp}</b>
         </div>
-        <div style="font-family:monospace;color:#94a3b8;margin-top:3px;">HP ${m.hp}/${m.maxHp} • ATK ${m.atk} • XP ${m.xp}/${m.maxXp}</div>
-        ${idx > 0 ? `<button class="btn btn-green" style="margin-top:5px;" onclick="window.__pcLead(${idx})">Đặt làm Thú chính</button>` : `<span style="color:#10b981;font-size:10px;">★ Đang xuất chiến</span>`}
-      </div>`;
-    }).join("");
-    openModal(`Đội hình Linh Thú (${S.party.length}/6 • Kho: ${S.storage.length})`, `<div class="grid-2">${cards}</div>`);
-  };
-  window.__pcLead = (idx) => {
-    const [m] = S.party.splice(idx, 1);
-    S.party.unshift(m);
-    Kit.save("pokecraft", S);
-    document.getElementById("btnParty").click();
+        <div class="item-card" style="border-color:${wild.color}">
+          <b>${wild.name}</b> Lv.${wild.level} (${wild.type})<br>
+          HP: <b>${Math.max(0, wild.hp)}/${wild.maxHp}</b>
+        </div>
+      </div>
+      <div class="item-card" style="margin-bottom:8px;color:#fde68a">${battle.log}</div>
+      <div class="grid-2">
+        ${(lead.skills || ["Tấn Công"]).map((sk, idx) => `<button data-bsk="${idx}" class="btn btn-amber">⚡ ${sk}</button>`).join("")}
+        <button id="btnThrowBall" class="btn btn-blue">🔴 Ném Cầu Thường (${st.inv.ball || 0})</button>
+        <button id="btnThrowGreat" class="btn btn-green">🔵 Ném Siêu Cầu (${st.inv.greatBall || 0})</button>
+        <button id="btnBattleRun" class="btn">🏃 Rút lui</button>
+      </div>
+    `);
+    modalBody.querySelectorAll("[data-bsk]").forEach((b) => {
+      b.onclick = async () => {
+        const mult = (TYPE_CHART[lead.type] && TYPE_CHART[lead.type][wild.type]) || 1.0;
+        const dmg = Math.max(8, Math.floor((lead.atk * (1 + Number(b.dataset.bsk) * 0.15)) * mult));
+        wild.hp -= dmg;
+        battle.log = `${lead.name} gây ${dmg} ST${mult > 1.2 ? " (Khắc hệ!)" : ""}!`;
+        if (wild.hp <= 0) {
+          wild.hp = 0;
+          await onBattleWin();
+          return;
+        }
+        const eDmg = Math.max(4, wild.atk - Math.floor(lead.level * 0.8));
+        lead.hp = Math.max(0, lead.hp - eDmg);
+        battle.log += ` ${wild.name} phản công -${eDmg} HP.`;
+        if (lead.hp <= 0) { showToast(`${lead.name} đã kiệt sức! Hãy Hồi HP.`); closeModal(); }
+        else renderBattleModal();
+      };
+    });
+    modalBody.querySelector("#btnThrowBall").onclick = () => attemptCapture("ball");
+    modalBody.querySelector("#btnThrowGreat").onclick = () => attemptCapture("greatBall");
+    modalBody.querySelector("#btnBattleRun").onclick = closeModal;
+  }
+
+  async function onBattleWin() {
+    const { wild, lead, mob } = battle;
+    if (SimPcKit.cloud.isCloudActive()) {
+      await flushWorldEdits(true);
+      const res = await SimPcKit.cloud.runRpc("rpc_pc_battle_reward", {
+        p_wild_level: wild.level,
+        p_lead_creature_id: lead.id,
+        p_operation_id: SimPcKit.uuid()
+      });
+      if (res.ok && res.data) {
+        if (res.data.state) applyCloudState(res.data.state);
+        showToast(`🏆 Thắng ${wild.name}! +${res.data.xp_gain} XP & +${res.data.gold_gain} Vàng`);
+      }
+    } else {
+      const xpGain = 22 + wild.level * 14;
+      const goldGain = 25 + wild.level * 8;
+      st.gold += goldGain;
+      lead.xp += xpGain;
+      while (lead.xp >= lead.maxXp) {
+        lead.xp -= lead.maxXp; lead.level++; lead.maxXp = lead.level * 45;
+        lead.maxHp += 9; lead.hp = lead.maxHp; lead.atk += 3;
+      }
+      showToast(`🏆 Thắng ${wild.name}! +${xpGain} XP & +${goldGain} Vàng`);
+    }
+    scene.remove(mob.mesh);
+    wildMobs = wildMobs.filter((m) => m !== mob);
+    if (st.tutorialStep === 1) { st.tutorialStep = 2; updateTutorialBanner(); }
+    closeModal();
+    syncHud();
+  }
+
+  async function attemptCapture(ballType) {
+    if ((st.inv[ballType] || 0) <= 0) { showToast("Bạn đã hết loại cầu này! Hãy chế tạo thêm."); return; }
+    const { wild, mob } = battle;
+    const hpRatio = Math.max(0, wild.hp / wild.maxHp);
+    let caught = false;
+    let destLoc = "PARTY";
+
+    if (SimPcKit.cloud.isCloudActive()) {
+      await flushWorldEdits(true);
+      const res = await SimPcKit.cloud.runRpc("rpc_pc_capture", {
+        p_species_id: wild.speciesId,
+        p_level: wild.level,
+        p_wild_hp_ratio: hpRatio,
+        p_ball_type: ballType,
+        p_operation_id: SimPcKit.uuid()
+      });
+      if (!res.ok) { showToast(res.error || "Bắt thú lỗi"); return; }
+      caught = !!res.data.caught;
+      destLoc = res.data.location || "PARTY";
+      if (res.data.state) applyCloudState(res.data.state);
+    } else {
+      st.inv[ballType]--;
+      const chance = Math.min(1, (ballType === "greatBall" ? 0.65 : 0.42) + (1 - hpRatio) * 0.45);
+      caught = Math.random() <= chance;
+      if (caught) {
+        const sp = SPECIES.find((s) => s.id === wild.speciesId) || SPECIES[0];
+        const pet = {
+          id: SimPcKit.uuid(), speciesId: sp.id, name: sp.name, type: sp.type,
+          color: sp.color, skills: sp.skills, level: wild.level, xp: 0, maxXp: wild.level * 45,
+          hp: Math.floor(sp.hp + wild.level * 9), maxHp: Math.floor(sp.hp + wild.level * 9),
+          atk: Math.floor(sp.atk + wild.level * 2.6)
+        };
+        // Fixed v3 L524 bug: exact 6-cap routing and exact destination message!
+        if (st.party.length < 6) { st.party.push(pet); destLoc = "PARTY"; }
+        else { st.storage.push(pet); destLoc = "STORAGE"; }
+        if (!st.pokedex.includes(sp.id)) st.pokedex.push(sp.id);
+      }
+    }
+
+    if (caught) {
+      SimPcKit.sfx.levelup();
+      showToast(destLoc === "PARTY"
+        ? `🎉 Đã thu phục ${wild.name} vào Đội Hình!`
+        : `📦 Đội hình đầy (6/6)! Đã gửi ${wild.name} vào Kho Thú.`);
+      scene.remove(mob.mesh);
+      wildMobs = wildMobs.filter((m) => m !== mob);
+      if (st.tutorialStep === 1) { st.tutorialStep = 2; updateTutorialBanner(); }
+      closeModal();
+    } else {
+      battle.log = `💨 ${wild.name} thoát khỏi cầu! Hãy đánh yếu máu nó trước!`;
+      renderBattleModal();
+    }
+    syncHud();
+  }
+
+  // --- Party / Craft / Pokedex / Heal Modals ---
+  document.getElementById("btnParty").onclick = () => {
+    openModal(`Đội Hình (${st.party.length}/6) & Kho (${st.storage.length})`, `
+      <div class="grid-2">
+        ${st.party.map((c, idx) => `
+          <div class="item-card" style="border-color:${idx === 0 ? "#facc15" : c.color}">
+            <b>${idx === 0 ? "★ " : ""}${c.name}</b> Lv.${c.level} (${c.type})<br>
+            HP: ${c.hp}/${c.maxHp} • ATK: ${c.atk}
+            ${idx > 0 ? `<button data-lead="${c.id}" class="btn btn-blue" style="width:100%;margin-top:4px">Đặt Dẫn Đầu</button>` : ""}
+          </div>
+        `).join("")}
+      </div>
+    `);
+    modalBody.querySelectorAll("[data-lead]").forEach((b) => {
+      b.onclick = async () => {
+        const id = b.dataset.lead;
+        if (SimPcKit.cloud.isCloudActive()) {
+          const res = await SimPcKit.cloud.runRpc("rpc_pc_set_lead", { p_creature_id: id });
+          if (res.ok && res.data && res.data.state) applyCloudState(res.data.state);
+        } else {
+          const idx = st.party.findIndex((x) => x.id === id);
+          if (idx > 0) { const [picked] = st.party.splice(idx, 1); st.party.unshift(picked); }
+        }
+        document.getElementById("btnParty").click();
+      };
+    });
   };
 
   document.getElementById("btnCraft").onclick = () => {
-    const recipes = [
-      { id: "ball", name: "3× Cầu Thường", costText: "2 Đá + 30 Vàng", ok: () => (S.inv.stone || 0) >= 2 && S.gold >= 30, run: () => { S.inv.stone -= 2; S.gold -= 30; S.inv.ball += 3; } },
-      { id: "great", name: "2× Siêu Cầu", costText: "1 Quặng Vàng + 60 Vàng", ok: () => (S.inv.goldOre || 0) >= 1 && S.gold >= 60, run: () => { S.inv.goldOre -= 1; S.gold -= 60; S.inv.greatBall += 2; } },
-      { id: "master", name: "1× Master Ball (100%)", costText: "2 Kim Cương + 200 Vàng", ok: () => (S.inv.diamond || 0) >= 2 && S.gold >= 200, run: () => { S.inv.diamond -= 2; S.gold -= 200; S.inv.masterBall += 1; } },
-      { id: "potion", name: "3× Thuốc Hồi HP", costText: "2 Gỗ + 30 Vàng", ok: () => (S.inv.wood || 0) >= 2 && S.gold >= 30, run: () => { S.inv.wood -= 2; S.gold -= 30; S.inv.potion += 3; } }
-    ];
-    window.__pcCraft = (id) => {
-      const r = recipes.find((x) => x.id === id);
-      if (!r || !r.ok()) { Kit.toast(toastEl, "Chưa đủ nguyên liệu! Hãy đi đào thêm Gỗ, Đá, Quặng."); return; }
-      r.run(); Kit.sfx.coin(); Kit.save("pokecraft", S); renderHotbar(); updateTopHud();
-      Kit.toast(toastEl, `Đã chế tạo ${r.name}!`);
-      document.getElementById("btnCraft").click();
-    };
-    const resBar = `<div style="font-family:monospace;font-size:11px;margin-bottom:8px;color:#38bdf8;">Gỗ: ${S.inv.wood || 0} • Đá: ${S.inv.stone || 0} • Quặng Vàng: ${S.inv.goldOre || 0} • Kim Cương: ${S.inv.diamond || 0} • Vàng: ${S.gold}</div>`;
-    const html = resBar + `<div class="grid-2">` + recipes.map((r) => `
-      <div class="item-card">
-        <strong>${r.name}</strong>
-        <div style="color:#94a3b8;margin:4px 0;">Cần: ${r.costText}</div>
-        <button class="btn ${r.ok() ? "btn-green" : ""}" onclick="window.__pcCraft('${r.id}')">Chế tạo</button>
-      </div>`).join("") + `</div>`;
-    openModal("Bàn Chế Tạo (Minecraft Craft)", html);
+    openModal("Bàn Chế Tạo PokeCraft 3D", `
+      <div class="item-card" style="margin-bottom:8px;font-size:11px">
+        Đá: <b>${st.inv.stone || 0}</b> • Gỗ: <b>${st.inv.wood || 0}</b> • Quặng Vàng: <b>${st.inv.goldOre || 0}</b> • Kim Cương: <b>${st.inv.diamond || 0}</b> • Vàng: <b>${st.gold}</b>
+      </div>
+      <div class="grid-2">
+        ${RECIPES.map((r) => `
+          <div class="item-card">
+            <b>${r.name}</b>
+            <div style="font-size:10px;color:#94a3b8;margin:2px 0">
+              Cần: ${Object.entries(r.req).map(([k, v]) => `${v} ${k}`).join(", ")} ${r.gold ? `+ ${r.gold}V` : ""}
+            </div>
+            <button data-craft="${r.id}" class="btn btn-amber" style="width:100%">Chế tạo</button>
+          </div>
+        `).join("")}
+      </div>
+    `);
+    modalBody.querySelectorAll("[data-craft]").forEach((b) => {
+      b.onclick = async () => {
+        const rid = b.dataset.craft;
+        const r = RECIPES.find((x) => x.id === rid);
+        if (SimPcKit.cloud.isCloudActive()) {
+          await flushWorldEdits(true);
+          const res = await SimPcKit.cloud.runRpc("rpc_pc_craft", {
+            p_recipe_id: rid, p_qty: 1, p_operation_id: SimPcKit.uuid()
+          });
+          if (!res.ok) { showToast(res.error || "Không đủ nguyên liệu!"); return; }
+          if (res.data && res.data.state) applyCloudState(res.data.state);
+        } else {
+          if (st.gold < r.gold) { showToast("Không đủ Vàng!"); return; }
+          for (const [k, v] of Object.entries(r.req)) { if ((st.inv[k] || 0) < v) { showToast(`Thiếu ${k}!`); return; } }
+          st.gold -= r.gold;
+          for (const [k, v] of Object.entries(r.req)) st.inv[k] -= v;
+          st.inv[r.out] = (st.inv[r.out] || 0) + r.qty;
+        }
+        SimPcKit.sfx.coin();
+        showToast(`🔨 Đã chế tạo ${r.name}!`);
+        document.getElementById("btnCraft").click();
+      };
+    });
   };
 
   document.getElementById("btnDex").onclick = () => {
-    const html = `<div class="grid-3">` + SPECIES.map((sp) => {
-      const got = S.caughtSpecies.includes(sp.id);
-      const tp = TYPES[sp.type];
-      return `<div class="item-card" style="opacity:${got ? 1 : 0.45}">
-        <strong>#${sp.id} ${sp.name}</strong>
-        <div><span class="type-pill" style="background:${tp.color}">${tp.name}</span> ${sp.legendary ? "★" : ""}</div>
-        <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${got ? "Đã thu phục" : "Chưa có (" + sp.biome + ")"}</div>
-      </div>`;
-    }).join("") + `</div>`;
-    openModal(`Từ Điển Linh Thú (${S.caughtSpecies.length}/${SPECIES.length})`, html);
+    openModal(`Pokedex (${st.pokedex.length}/${SPECIES.length})`, `
+      <div class="grid-3">
+        ${SPECIES.map((s) => {
+          const seen = st.pokedex.includes(s.id);
+          return `<div class="item-card" style="opacity:${seen ? 1 : 0.45};border-color:${seen ? s.color : "#1e293b"}">
+            <b>#${s.id} ${seen ? s.name : "???"}</b><br>
+            <small>${s.type} • ${s.biome}</small>
+          </div>`;
+        }).join("")}
+      </div>
+    `);
   };
 
-  document.getElementById("btnHealCamp").onclick = healAllParty;
-  document.getElementById("btnFlee").onclick = closeBattle;
-  document.getElementById("btnThrowNormal").onclick = () => throwBall("ball");
-  document.getElementById("btnThrowGreat").onclick = () => throwBall("greatBall");
-  document.getElementById("btnThrowMaster").onclick = () => throwBall("masterBall");
-  document.getElementById("btnBattlePotion").onclick = () => {
-    if (!battle || battle.busy || (S.inv.potion || 0) <= 0) return;
-    S.inv.potion--;
-    battle.playerMon.hp = battle.playerMon.maxHp;
-    Kit.sfx.heal();
-    document.getElementById("battleLog").textContent = "Đã dùng Thuốc Hồi HP đầy máu!";
-    renderHotbar(); renderBattleUi();
+  document.getElementById("btnHeal").onclick = async () => {
+    if (SimPcKit.cloud.isCloudActive()) {
+      const res = await SimPcKit.cloud.runRpc("rpc_pc_heal_party", {});
+      if (res.ok && res.data && res.data.state) applyCloudState(res.data.state);
+    } else {
+      st.party.forEach((c) => { c.hp = c.maxHp; });
+    }
+    SimPcKit.sfx.heal();
+    showToast("💚 Đã hồi đầy HP cho toàn bộ Đội Hình!");
+    syncHud();
   };
 
-  document.getElementById("btnActMine").onclick = doMine;
-  document.getElementById("btnActBuild").onclick = doBuild;
-  document.getElementById("btnActCatch").onclick = () => {
-    const w = findNearestWild(130);
-    if (w) startBattle(w); else Kit.toast(toastEl, "Đi lại gần 1 Linh Thú hoang dã để chiến đấu & bắt!");
+  // --- UI & Input Wiring (360° Free Look + Touch Joystick) ---
+  function renderHotbar() {
+    const el = document.getElementById("hotbar");
+    el.innerHTML = HOTBAR_ITEMS.map((item, idx) => `
+      <div class="hb-slot ${st.selectedSlot === idx ? "active" : ""}" data-hb="${idx}">
+        <span>${idx + 1}.${item.label}</span>
+        ${item.key !== "pick" ? `<span class="hb-cnt">${st.inv[item.key] || 0}</span>` : ""}
+      </div>
+    `).join("");
+    el.querySelectorAll("[data-hb]").forEach((s) => {
+      s.onclick = () => { st.selectedSlot = Number(s.dataset.hb); renderHotbar(); };
+    });
+  }
+
+  function updateTutorialBanner() {
+    const el = document.getElementById("tutorialBar");
+    if (st.tutorialStep >= 3) { el.style.display = "none"; return; }
+    const msgs = [
+      "Bước 1/3: Xoay 360° (kéo màn hình phải/chuột), di chuyển [WASD] & Đào 1 block [Chuột trái]!",
+      "Bước 2/3: Tiến gần Linh Thú 3D và bấm [F / ⚔ Bắt Thú] để chiến đấu hoặc thu phục.",
+      "Bước 3/3: Mở [⚒ Chế Tạo] để đúc Cầu & tìm Kim Cương ở tầng sâu!"
+    ];
+    el.style.display = "block";
+    el.innerHTML = `${msgs[Math.min(2, st.tutorialStep)]} <button id="btnSkipPcTut" class="btn" style="padding:1px 5px;margin-left:4px">Ẩn</button>`;
+    el.querySelector("#btnSkipPcTut").onclick = () => { st.tutorialStep = 3; updateTutorialBanner(); };
+  }
+
+  function syncHud() {
+    document.getElementById("goldText").textContent = SimPcKit.fmtNum(st.gold);
+    document.getElementById("biomeText").textContent = biomeAt(Math.floor(st.px), Math.floor(st.pz)).label;
+    document.getElementById("coordText").textContent = `${Math.floor(st.px)},${Math.floor(st.py)},${Math.floor(st.pz)}`;
+    document.getElementById("partyCnt").textContent = st.party.length;
+    const lead = st.party[0];
+    document.getElementById("leadHud").textContent = lead ? `Dẫn đầu: ${lead.name} Lv.${lead.level} (${lead.hp}/${lead.maxHp})` : "Chưa có thú dẫn đầu";
+  }
+
+  const input = SimPcKit.createInput(document.getElementById("touchPad"), document.getElementById("touchKnob"));
+  const lookPad = document.getElementById("lookPad");
+  let lookDrag = { active: false, pid: null, lx: 0, ly: 0 };
+
+  lookPad.addEventListener("pointerdown", (e) => {
+    if (e.button === 2) { placeHotbarBlock(); return; }
+    lookDrag = { active: true, pid: e.pointerId, lx: e.clientX, ly: e.clientY };
+    if (document.pointerLockElement !== canvas && canvas.requestPointerLock && e.pointerType === "mouse") {
+      try { canvas.requestPointerLock(); } catch (_) {}
+    }
+  });
+  lookPad.addEventListener("pointermove", (e) => {
+    if (!lookDrag.active || e.pointerId !== lookDrag.pid) return;
+    st.yaw -= (e.clientX - lookDrag.lx) * 0.0055;
+    st.pitch = Math.max(-1.45, Math.min(1.45, st.pitch - (e.clientY - lookDrag.ly) * 0.0055));
+    lookDrag.lx = e.clientX; lookDrag.ly = e.clientY;
+  });
+  const endLook = (e) => { if (e.pointerId === lookDrag.pid) lookDrag.active = false; };
+  lookPad.addEventListener("pointerup", endLook);
+  lookPad.addEventListener("pointercancel", endLook);
+
+  document.addEventListener("mousemove", (e) => {
+    if (document.pointerLockElement === canvas && !modalOpen) {
+      st.yaw -= e.movementX * 0.003;
+      st.pitch = Math.max(-1.45, Math.min(1.45, st.pitch - e.movementY * 0.003));
+    }
+  });
+  canvas.addEventListener("mousedown", (e) => {
+    if (modalOpen) return;
+    if (e.button === 0) mineTargetBlock();
+    else if (e.button === 2) placeHotbarBlock();
+  });
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  document.getElementById("btnCamMode").onclick = () => {
+    st.tppMode = !st.tppMode;
+    playerMesh.visible = st.tppMode;
+    showToast(st.tppMode ? "🎥 Góc nhìn thứ 3 (TPP 360°)" : "👁 Góc nhìn thứ nhất (FPP 360°)");
+  };
+  document.getElementById("btnMine").onclick = mineTargetBlock;
+  document.getElementById("btnPlace").onclick = placeHotbarBlock;
+  document.getElementById("btnBattleNear").onclick = startNearestBattle;
+  document.getElementById("btnJump").onclick = () => { if (st.onGround) { st.vy = 8.4; st.onGround = false; } };
+  document.getElementById("btnAudio").onclick = (e) => {
+    SimPcKit.setMuted(!SimPcKit.isMuted());
+    e.currentTarget.textContent = SimPcKit.isMuted() ? "🔇" : "🔊";
   };
 
   window.addEventListener("keydown", (e) => {
-    if (battle) return;
-    if (e.code === "KeyE") doMine();
-    else if (e.code === "KeyB") doBuild();
-    else if (e.code === "Space") { const w = findNearestWild(130); if (w) startBattle(w); }
-    else if (e.key >= "1" && e.key <= "6") { S.selectedSlot = parseInt(e.key, 10) - 1; renderHotbar(); }
-  });
-
-  // Mouse click on canvas: click wild monster to battle, left-click tile to mine, right-click to build!
-  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-  canvas.addEventListener("pointerdown", (e) => {
-    if (battle) return;
-    const rect = canvas.getBoundingClientRect();
-    const wx = (e.clientX - rect.left) + camX;
-    const wy = (e.clientY - rect.top) + camY;
-    const clickedWild = wildMons.find((w) => Math.hypot(w.x - wx, w.y - wy) < 28);
-    if (clickedWild && Math.hypot(clickedWild.x - S.px, clickedWild.y - S.py) < 190) {
-      startBattle(clickedWild);
-      return;
+    if (modalOpen || !gameReady) return;
+    if (e.code === "Space" && st.onGround) { st.vy = 8.4; st.onGround = false; }
+    if (e.code === "KeyV") document.getElementById("btnCamMode").click();
+    if (e.code === "KeyF" || e.code === "KeyB") startNearestBattle();
+    if (e.code === "KeyG") placeHotbarBlock();
+    if (e.code.startsWith("Digit")) {
+      const n = Number(e.code.replace("Digit", "")) - 1;
+      if (n >= 0 && n < HOTBAR_ITEMS.length) { st.selectedSlot = n; renderHotbar(); }
     }
-    const dx = wx - S.px, dy = wy - S.py;
-    const len = Math.hypot(dx, dy) || 1;
-    S.facingX = dx / len; S.facingY = dy / len;
-    if (e.button === 2) doBuild(); else doMine();
   });
+  window.addEventListener("simpc-focus-changed", (e) => { lowPerf = !!(e.detail && e.detail.focused === false); });
 
-  function updateTopHud() {
-    const b = getBiomeAt(Math.floor(S.px / TILE), Math.floor(S.py / TILE));
-    const names = { meadow: "Đồng Cỏ", forest: "Rừng Rậm", beach: "Bãi Biển", mountain: "Núi Quặng", snow: "Vùng Tuyết", volcano: "Đảo Dung Nham" };
-    document.getElementById("tvBiome").textContent = names[b] || b;
-    document.getElementById("tvDex").textContent = `Thú: ${S.caughtSpecies.length}/${SPECIES.length}`;
-    document.getElementById("tvBalls").textContent = `Cầu: ${(S.inv.ball || 0) + (S.inv.greatBall || 0) + (S.inv.masterBall || 0)}`;
-    document.getElementById("tvGold").textContent = `Vàng: ${S.gold}`;
-  }
-  updateTopHud();
+  // --- Main 3D Loop ---
+  let lastTs = performance.now();
+  let lastRenderTs = 0;
+  let lastSnapTs = Date.now();
+  let lastEditFlush = Date.now();
 
-  // --- Procedural Textured Block Renderer ---
-  function drawTile(b, sx, sy, t) {
-    if (b === BLOCK.GRASS) {
-      ctx.fillStyle = "#2f7d32"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = "#3a943e"; ctx.fillRect(sx + 4, sy + 5, 6, 4); ctx.fillRect(sx + 20, sy + 18, 7, 4);
-    } else if (b === BLOCK.TALL_GRASS) {
-      ctx.fillStyle = "#276e2a"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = "#4ade80";
-      const sw = Math.sin(t * 3 + sx) * 1.5;
-      ctx.fillRect(sx + 6 + sw, sy + 10, 4, 16); ctx.fillRect(sx + 16 - sw, sy + 8, 4, 18); ctx.fillRect(sx + 25 + sw, sy + 12, 4, 14);
-    } else if (b === BLOCK.WATER) {
-      ctx.fillStyle = "#0369a1"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(sx + ((t * 18 + sy) % 24), sy + 10, 10, 3);
-      ctx.fillRect(sx + ((t * 14 + sx) % 22), sy + 24, 9, 3);
-    } else if (b === BLOCK.SAND) {
-      ctx.fillStyle = "#d9b468"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = "#e6c883"; ctx.fillRect(sx + 6, sy + 8, 5, 4); ctx.fillRect(sx + 22, sy + 24, 5, 4);
-    } else if (b === BLOCK.SNOW) {
-      ctx.fillStyle = "#dbeafe"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = "#bfdbfe"; ctx.fillRect(sx + 5, sy + 6, 8, 4);
-    } else if (b === BLOCK.LAVA) {
-      ctx.fillStyle = "#dc2626"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = "#f97316"; ctx.fillRect(sx + 4, sy + 6 + Math.sin(t * 4 + sx) * 2, 14, 10);
-      ctx.fillStyle = "#fde047"; ctx.fillRect(sx + 18, sy + 20, 8, 6);
-    } else if (b === BLOCK.TREE) {
-      ctx.fillStyle = "#2f7d32"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = "#78350f"; ctx.fillRect(sx + 13, sy + 16, 10, 16);
-      ctx.fillStyle = "#166534"; ctx.fillRect(sx + 4, sy + 3, 28, 19);
-      ctx.fillStyle = "#22c55e"; ctx.fillRect(sx + 7, sy + 5, 16, 8);
-    } else if (b === BLOCK.STONE || b === BLOCK.COBBLE) {
-      ctx.fillStyle = b === BLOCK.COBBLE ? "#475569" : "#64748b";
-      ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.5; ctx.strokeRect(sx + 1, sy + 1, TILE - 2, TILE - 2);
-      ctx.fillStyle = "#94a3b8"; ctx.fillRect(sx + 5, sy + 5, 10, 8); ctx.fillRect(sx + 19, sy + 19, 10, 8);
-    } else if (b === BLOCK.ORE_GOLD || b === BLOCK.ORE_DIAMOND) {
-      ctx.fillStyle = "#52525b"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = b === BLOCK.ORE_DIAMOND ? "#38bdf8" : "#facc15";
-      ctx.fillRect(sx + 7, sy + 7, 7, 7); ctx.fillRect(sx + 20, sy + 12, 6, 6); ctx.fillRect(sx + 11, sy + 22, 7, 6);
-    } else if (b === BLOCK.WOOD_PLANK) {
-      ctx.fillStyle = "#92400e"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = "#b45309"; ctx.fillRect(sx + 2, sy + 3, TILE - 4, 12); ctx.fillRect(sx + 2, sy + 19, TILE - 4, 12);
-    } else if (b === BLOCK.CAMPFIRE) {
-      ctx.fillStyle = "#2f7d32"; ctx.fillRect(sx, sy, TILE, TILE);
-      ctx.fillStyle = "#78350f"; ctx.fillRect(sx + 8, sy + 22, 20, 6);
-      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(sx + 18, sy + 18, 8 + Math.sin(t * 10) * 1.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(sx + 18, sy + 19, 4, 0, Math.PI * 2); ctx.fill();
+  function moveAndCollide(dt) {
+    const ax = input.axis();
+    const forwardX = -Math.sin(st.yaw), forwardZ = -Math.cos(st.yaw);
+    const rightX = Math.cos(st.yaw), rightZ = -Math.sin(st.yaw);
+    const speed = 5.6;
+
+    const moveX = (rightX * ax.x - forwardX * ax.y) * speed;
+    const moveZ = (rightZ * ax.x - forwardZ * ax.y) * speed;
+
+    const nx = st.px + moveX * dt;
+    if (!isSolid(Math.floor(nx), Math.floor(st.py), Math.floor(st.pz)) &&
+        !isSolid(Math.floor(nx), Math.floor(st.py + 1.1), Math.floor(st.pz))) {
+      st.px = nx;
+    } else if (st.onGround && !isSolid(Math.floor(nx), Math.floor(st.py + 1.2), Math.floor(st.pz))) {
+      st.py += 1.05; st.px = nx;
+    }
+
+    const nz = st.pz + moveZ * dt;
+    if (!isSolid(Math.floor(st.px), Math.floor(st.py), Math.floor(nz)) &&
+        !isSolid(Math.floor(st.px), Math.floor(st.py + 1.1), Math.floor(nz))) {
+      st.pz = nz;
+    } else if (st.onGround && !isSolid(Math.floor(st.px), Math.floor(st.py + 1.2), Math.floor(nz))) {
+      st.py += 1.05; st.pz = nz;
+    }
+
+    st.vy -= 22.0 * dt;
+    const ny = st.py + st.vy * dt;
+    if (st.vy <= 0 && isSolid(Math.floor(st.px), Math.floor(ny), Math.floor(st.pz))) {
+      st.py = Math.floor(ny) + 1.0;
+      st.vy = 0;
+      st.onGround = true;
+    } else if (st.vy > 0 && isSolid(Math.floor(st.px), Math.floor(ny + 1.65), Math.floor(st.pz))) {
+      st.vy = 0;
+    } else {
+      st.py = Math.max(2, Math.min(WORLD_H - 2, ny));
+      st.onGround = false;
     }
   }
-
-  // --- Main Loop ---
-  let camX = 0, camY = 0, lastT = performance.now(), dayTime = 0, saveTimer = 0;
 
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
-    lastT = now;
-    const t = now / 1000;
-    dayTime = (dayTime + dt * 0.015) % 1;
-
-    if (!battle) {
-      const mv = input.axis();
-      if (Math.hypot(mv.x, mv.y) > 0.05) {
-        S.facingX = mv.x; S.facingY = mv.y;
-        const speed = 155;
-        const nx = S.px + mv.x * speed * dt;
-        const ny = S.py + mv.y * speed * dt;
-        const txX = Math.floor(nx / TILE), tyCur = Math.floor(S.py / TILE);
-        if (txX >= 1 && txX < MAP_W - 1 && !SOLID_BLOCKS.has(map[tyCur * MAP_W + txX])) S.px = nx;
-        const txCur = Math.floor(S.px / TILE), tyY = Math.floor(ny / TILE);
-        if (tyY >= 1 && tyY < MAP_H - 1 && !SOLID_BLOCKS.has(map[tyY * MAP_W + txCur])) S.py = ny;
-      }
-
-      // Wild monster AI wander
-      for (const w of wildMons) {
-        w.moveTimer -= dt;
-        if (w.moveTimer <= 0) {
-          w.moveTimer = 1.4 + Math.random() * 2.2;
-          const ang = Math.random() * Math.PI * 2;
-          const move = Math.random() < 0.65;
-          w.vx = move ? Math.cos(ang) * 32 : 0;
-          w.vy = move ? Math.sin(ang) * 32 : 0;
-        }
-        const nx = w.x + w.vx * dt, ny = w.y + w.vy * dt;
-        const tx = Math.floor(nx / TILE), ty = Math.floor(ny / TILE);
-        if (tx > 1 && ty > 1 && tx < MAP_W - 2 && ty < MAP_H - 2 && !SOLID_BLOCKS.has(map[ty * MAP_W + tx])) {
-          w.x = nx; w.y = ny;
-        }
-      }
-      saveTimer += dt;
-      if (saveTimer > 4) { saveTimer = 0; Kit.save("pokecraft", S); updateTopHud(); }
-    }
-
-    fx.update(dt);
-
-    // Camera follow
-    camX = Math.max(0, Math.min(MAP_W * TILE - view.w, S.px - view.w / 2));
-    camY = Math.max(0, Math.min(MAP_H * TILE - view.h, S.py - view.h / 2));
-
-    ctx.save();
-    ctx.scale(view.dpr, view.dpr);
-    ctx.clearRect(0, 0, view.w, view.h);
-
-    // Visible tiles
-    const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(MAP_W - 1, Math.ceil((camX + view.w) / TILE));
-    const y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(MAP_H - 1, Math.ceil((camY + view.h) / TILE));
-    for (let ty = y0; ty <= y1; ty++) {
-      for (let tx = x0; tx <= x1; tx++) {
-        drawTile(map[ty * MAP_W + tx], Math.floor(tx * TILE - camX), Math.floor(ty * TILE - camY), t);
-      }
-    }
-
-    // Target block highlight
-    const tg = targetTilePos();
-    ctx.strokeStyle = "rgba(255,255,255,0.55)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(tg.tx * TILE - camX + 2, tg.ty * TILE - camY + 2, TILE - 4, TILE - 4);
-
-    // Draw wild monsters
-    for (const w of wildMons) {
-      const sx = w.x - camX, sy = w.y - camY;
-      if (sx < -40 || sy < -40 || sx > view.w + 40 || sy > view.h + 40) continue;
-      drawMonsterSprite(ctx, w.mon.speciesId, sx, sy, 0.95, t + w.x * 0.01, w.vx < 0);
-      ctx.font = "bold 9.5px monospace";
-      ctx.textAlign = "center";
-      ctx.fillStyle = getSpecies(w.mon.speciesId).legendary ? "#fde047" : "#f8fafc";
-      ctx.fillText(`${getSpecies(w.mon.speciesId).name} Lv.${w.mon.level}`, sx, sy - 19);
-    }
-
-    // Draw blocky Minecraft Trainer + active follower monster!
-    const px = S.px - camX, py = S.py - camY;
-    if (S.party[0]) {
-      drawMonsterSprite(ctx, S.party[0].speciesId, px - S.facingX * 26, py - S.facingY * 22 + 4, 0.72, t, S.facingX < 0);
-    }
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.beginPath(); ctx.ellipse(px, py + 13, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
-    // Legs
-    ctx.fillStyle = "#1d4ed8"; ctx.fillRect(px - 7, py + 2, 6, 10); ctx.fillRect(px + 1, py + 2, 6, 10);
-    // Shirt
-    ctx.fillStyle = "#0ea5e9"; ctx.fillRect(px - 8, py - 9, 16, 12);
-    // Head + Red Trainer Cap
-    ctx.fillStyle = "#fed7aa"; ctx.fillRect(px - 7, py - 20, 14, 11);
-    ctx.fillStyle = "#ef4444"; ctx.fillRect(px - 8, py - 24, 16, 6);
-    ctx.fillStyle = "#0f172a"; ctx.fillRect(px - 4, py - 16, 2, 3); ctx.fillRect(px + 2, py - 16, 2, 3);
-
-    // FX
-    ctx.save(); ctx.translate(-camX, -camY); fx.draw(ctx); ctx.restore();
-
-    // Gentle Day/Night atmosphere tint
-    const nightAlpha = Math.max(0, Math.sin(dayTime * Math.PI * 2 - Math.PI / 2) * 0.32);
-    document.getElementById("tvTime").textContent = nightAlpha > 0.12 ? "Đêm" : "Ngày";
-    if (nightAlpha > 0.02) {
-      ctx.fillStyle = `rgba(6, 12, 30, ${nightAlpha.toFixed(2)})`;
-      ctx.fillRect(0, 0, view.w, view.h);
-    }
-
-    ctx.restore();
     requestAnimationFrame(loop);
+    if (lowPerf && now - lastRenderTs < 140) return;
+    lastRenderTs = now;
+
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+
+    const w = canvas.clientWidth || window.innerWidth;
+    const h = canvas.clientHeight || window.innerHeight;
+    if (canvas.width !== Math.floor(w) || canvas.height !== Math.floor(h)) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / Math.max(1, h);
+      camera.updateProjectionMatrix();
+    }
+
+    if (gameReady) {
+      if (!modalOpen) moveAndCollide(dt);
+      ensureChunksAroundPlayer();
+
+      // Update camera (360° FPP / TPP)
+      const eyeY = st.py + 1.55;
+      if (st.tppMode) {
+        playerMesh.position.set(st.px, st.py, st.pz);
+        playerMesh.rotation.y = st.yaw;
+        const backDist = 4.2;
+        camera.position.set(
+          st.px + Math.sin(st.yaw) * Math.cos(st.pitch) * backDist,
+          eyeY - Math.sin(st.pitch) * backDist + 0.4,
+          st.pz + Math.cos(st.yaw) * Math.cos(st.pitch) * backDist
+        );
+        camera.lookAt(st.px, eyeY, st.pz);
+      } else {
+        camera.position.set(st.px, eyeY, st.pz);
+        camera.rotation.order = "YXZ";
+        camera.rotation.y = st.yaw;
+        camera.rotation.x = st.pitch;
+      }
+
+      // Highlight targeted voxel
+      const hit = raycastTarget();
+      if (hit) { targetBox.visible = true; targetBox.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5); }
+      else targetBox.visible = false;
+
+      // Roam wild 3D creatures
+      wildMobs.forEach((m, i) => {
+        m.x += m.vx * dt; m.z += m.vz * dt;
+        const ground = baseHeightAt(Math.floor(m.x), Math.floor(m.z)) + 1;
+        m.mesh.position.set(m.x, ground + Math.abs(Math.sin(now * 0.005 + i)) * 0.16, m.z);
+        m.mesh.rotation.y = Math.atan2(m.vx, m.vz);
+        if (Math.hypot(m.x - st.px, m.z - st.pz) > 34) { m.vx = -m.vx; m.vz = -m.vz; }
+      });
+
+      if (Date.now() - lastEditFlush > 8000 && pendingWorldEdits.length > 0) {
+        lastEditFlush = Date.now();
+        flushWorldEdits();
+      }
+      if (Date.now() - lastSnapTs > 12000) {
+        lastSnapTs = Date.now();
+        queueSnapshot(false);
+        syncHud();
+      }
+    }
+
+    renderer.render(scene, camera);
   }
+
+  // --- Bootstrap ---
+  SimPcKit.cloud.initSessionOverlay({
+    gameId: "pokecraft",
+    gameTitle: "PokeCraft 3D Voxel",
+    onCloudStateLoaded: (data) => {
+      applyCloudState(data);
+      spawnWildMobs();
+      gameReady = true;
+      updateTutorialBanner();
+    },
+    onPlayOffline: () => {
+      const saved = SimPcKit.load("pokecraft", null);
+      if (saved) {
+        Object.assign(st, saved);
+        if (Array.isArray(saved.edits)) saved.edits.forEach(([k, v]) => worldOverrides.set(k, v));
+      } else {
+        st.py = baseHeightAt(Math.floor(st.px), Math.floor(st.pz)) + 2;
+      }
+      ensureStarterOffline();
+      ensureChunksAroundPlayer();
+      spawnWildMobs();
+      renderHotbar();
+      syncHud();
+      gameReady = true;
+      updateTutorialBanner();
+    }
+  });
+
+  window.addEventListener("beforeunload", () => { flushWorldEdits(true); queueSnapshot(true); });
   requestAnimationFrame(loop);
 })();
-
