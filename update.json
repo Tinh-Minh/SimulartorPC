@@ -1,15 +1,14 @@
 {
-  "versionCode": 15,
-  "versionName": "4.2.0",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.2.0-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.2.0-release.apk",
-  "sha256": "2C1137D41C8B3280418CBF556003D6FA06225883B292CD3D36C097457B437DFD",
-  "sizeBytes": 14440228,
+  "versionCode": 16,
+  "versionName": "4.2.1",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.2.1-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.2.1-release.apk",
+  "sha256": "1E5D99AE3FA6B523E163D7CCFCEFF1CD2CC36E38967944FC3E6EE53E8CD32539",
+  "sizeBytes": 14573509,
   "changelog": [
-    "SimPC v4.2.0 — Nâng cấp toàn diện Dragon Soul (Ngọc Rồng Online) theo bộ thiết kế NRO v0.2 + Supabase 0007:",
-    "18 bản đồ liên hoàn (Trái Đất, Namek, Xayda & Tương Lai) cùng hệ thống cổng chuyển map và mở khóa theo Sức Mạnh",
-    "3 hệ kỹ năng chuẩn (Trái Đất, Namek, Xayda) Lv.1–7 với 5 ô chiêu + thanh Tụ KI, tính TNSM thực theo từng đòn đánh & mức chênh lệch SM",
-    "Đệ tử 4 chế độ AI (Đi theo/Bảo vệ/Tấn công/Về nhà), thể lực, hợp thể Bông tai Porata + Cây Đậu Thần Lv.1–10",
-    "Trang bị 6+1 ô (Áo, Quần, Găng, Giày, Rada, Cải trang, Bay), Rương đồ tại nhà, Ép sao pha lê Bà Hạt Mít & Chuỗi 20 nhiệm vụ chính tuyến"
+    "SimPC v4.2.1 — Hoạt ảnh riêng sắc nét cho từng chiêu thức & combo Đấm/Đá trong Dragon Soul:",
+    "Thêm 2 sprite nhân vật Đấm (hero_punch) & Đá (hero_kick) tách nền trong suốt sắc nét, luân phiên combo cận chiến kèm vệt chém & sóng va chạm",
+    "Hoạt ảnh vector riêng biệt cho từng chiêu: Kamejoko (tia beam xanh), Masenko (tia vàng), Antomic (cầu plasma tím-đỏ), Thái Dương Hạ San (mặt trời 12 tia + vòng choáng)",
+    "Trị Thương (cột sáng lục bảo + dấu +), Quả Cầu Kênh Khi (cầu khổng lồ nổ đa tầng), Makankosappo (tia khoan xoắn ốc kép), Biến Khỉ & Tự Phát Nổ (nổ AoE 3 tầng)"
   ]
 }

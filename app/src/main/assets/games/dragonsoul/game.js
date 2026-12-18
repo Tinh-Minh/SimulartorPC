@@ -106,6 +106,7 @@
     bg_namek: "assets/bg_namek_env.png",
     hero_idle: "assets/hero_idle.png", hero_run: "assets/hero_run.png",
     hero_blast: "assets/hero_blast.png", hero_fly: "assets/hero_fly.png",
+    hero_punch: "assets/hero_punch.png", hero_kick: "assets/hero_kick.png",
     mob_dino: "assets/mob_dino.png", mob_ape: "assets/mob_ape.png",
     mob_golem: "assets/mob_golem.png", boss_cosmic: "assets/boss_cosmic.png"
   }).then((imgs) => Object.assign(SPRITES, imgs));
@@ -132,12 +133,12 @@
   }
 
   let st = makeDefaultChar();
-  let mobs = [], blasts = [];
+  let mobs = [], blasts = [], skillAnims = [];
   let hp = 220, ki = 180;
   let charging = false, modalOpen = false, gameReady = false, lowPerf = false;
   let pendingKills = 0, pendingBossKills = 0, lastRewardFlushMs = Date.now(), lastSnapQueuedMs = Date.now();
   const cd = { sk1: 0, sk2: 0, sk3: 0, sk4: 0 };
-  let attackAnimUntil = 0;
+  let attackAnimUntil = 0, attackPose = "punch", meleeCombo = 0;
   const WORLD_W = 1600, GROUND_Y = 330, TREE_X = 115, NPC_X = 240;
 
   function curMapObj() { return MAPS.find((m) => m.code === st.mapCode) || MAPS[1]; }
@@ -398,34 +399,130 @@
 
     ki -= sk.ki;
     cd[cdKey] = sk.cd;
-    attackAnimUntil = performance.now() + 240;
+
+    const planetColors = st.planet === "namek"
+      ? { main: "#34d399", glow: "#10b981", core: "#ecfdf5" }
+      : st.planet === "saiyan"
+        ? { main: "#f43f5e", glow: "#a855f7", core: "#fff1f2" }
+        : { main: "#fbbf24", glow: "#f97316", core: "#fefce8" };
 
     if (sk.role === "MELEE") {
+      meleeCombo = (meleeCombo + 1) % 3;
+      const isKick = meleeCombo === 2;
+      attackPose = isKick ? "kick" : "punch";
+      attackAnimUntil = performance.now() + 260;
+      st.x = Math.max(28, Math.min(WORLD_W - 28, st.x + st.facing * (isKick ? 14 : 8)));
+
+      const hitX = st.x + st.facing * 52;
+      const hitY = st.y - 34;
+      skillAnims.push({
+        type: "melee_slash", x: hitX, y: hitY, facing: st.facing,
+        isKick, color: planetColors.main, glow: planetColors.glow,
+        t: 0, dur: 0.24
+      });
+
+      let hitAny = false;
       for (const m of mobs) {
         if (m.respawn > 0) continue;
-        if (Math.abs(m.x - st.x) < 105 && Math.abs(m.y - st.y) < 88) {
+        if (Math.abs(m.x - st.x) < 112 && Math.abs(m.y - st.y) < 92) {
           const crit = Math.random() * 100 < d.crit;
           dealDamage(m, Math.floor(d.atk * (getSkillPowerPct(sk) / 100) * (crit ? 2 : 1)), crit);
+          skillAnims.push({
+            type: "impact_ring", x: m.x, y: m.y - 30,
+            color: crit ? "#fef08a" : planetColors.main, t: 0, dur: 0.26, maxR: crit ? 46 : 32
+          });
+          hitAny = true;
         }
       }
+      if (hitAny && isKick) fx.shake(4, 0.12);
       SimPcKit.sfx.hit();
-    } else if (sk.role === "BEAM" || sk.role === "NUKE") {
-      blasts.push({
-        x: st.x + st.facing * 32, y: st.y - 36, vx: st.facing * (sk.role === "NUKE" ? 480 : 620),
-        dmg: Math.floor(d.atk * (getSkillPowerPct(sk) / 100)),
-        r: sk.role === "NUKE" ? 28 : 13, color: sk.role === "NUKE" ? "#a855f7" : "#38bdf8", life: 1.4
-      });
+    } else if (sk.role === "BEAM") {
+      attackPose = "blast";
+      attackAnimUntil = performance.now() + 380;
+      const beamKind = sk.code === "SK-NM-02" ? "beam_masenko" : sk.code === "SK-XD-02" ? "antomic" : "beam_kame";
+      if (beamKind === "antomic") {
+        blasts.push({
+          kind: "antomic", x: st.x + st.facing * 36, y: st.y - 36, vx: st.facing * 640,
+          dmg: Math.floor(d.atk * (getSkillPowerPct(sk) / 100)),
+          r: 16, color: "#f43f5e", glow: "#c084fc", life: 1.35, trail: []
+        });
+      } else {
+        const beamLen = 360;
+        skillAnims.push({
+          type: beamKind, x: st.x + st.facing * 34, y: st.y - 36,
+          facing: st.facing, len: beamLen, t: 0, dur: 0.36
+        });
+        for (const m of mobs) {
+          if (m.respawn > 0) continue;
+          const dx = (m.x - st.x) * st.facing;
+          if (dx >= -20 && dx <= beamLen + 36 && Math.abs((m.y - 32) - (st.y - 36)) < 68) {
+            const crit = Math.random() * 100 < d.crit;
+            dealDamage(m, Math.floor(d.atk * (getSkillPowerPct(sk) / 100) * (crit ? 2.0 : 1)), crit);
+            skillAnims.push({
+              type: "impact_ring", x: m.x, y: m.y - 32,
+              color: beamKind === "beam_masenko" ? "#fde047" : "#38bdf8", t: 0, dur: 0.32, maxR: 48
+            });
+          }
+        }
+      }
+      SimPcKit.sfx.beam();
+    } else if (sk.role === "NUKE") {
+      attackPose = "blast";
+      attackAnimUntil = performance.now() + 450;
+      if (sk.code === "SK-NM-04") {
+        const beamLen = 460;
+        skillAnims.push({
+          type: "beam_makanko", x: st.x + st.facing * 34, y: st.y - 38,
+          facing: st.facing, len: beamLen, t: 0, dur: 0.48
+        });
+        for (const m of mobs) {
+          if (m.respawn > 0) continue;
+          const dx = (m.x - st.x) * st.facing;
+          if (dx >= -20 && dx <= beamLen + 42 && Math.abs((m.y - 32) - (st.y - 38)) < 74) {
+            const crit = Math.random() * 100 < d.crit;
+            dealDamage(m, Math.floor(d.atk * (getSkillPowerPct(sk) / 100) * (crit ? 2.0 : 1)), crit);
+            skillAnims.push({ type: "impact_ring", x: m.x, y: m.y - 32, color: "#e879f9", t: 0, dur: 0.4, maxR: 60 });
+          }
+        }
+        fx.shake(7, 0.25);
+      } else if (sk.code === "SK-XD-05") {
+        skillAnims.push({ type: "self_destruct", x: st.x, y: st.y - 34, t: 0, dur: 0.65, maxR: 250 });
+        for (const m of mobs) {
+          if (m.respawn > 0) continue;
+          if (Math.hypot(m.x - st.x, m.y - st.y) <= 250) {
+            const crit = Math.random() * 100 < d.crit;
+            dealDamage(m, Math.floor(d.atk * (getSkillPowerPct(sk) / 100) * (crit ? 2.0 : 1)), crit);
+          }
+        }
+        fx.shake(12, 0.4);
+      } else {
+        blasts.push({
+          kind: "spirit_bomb", x: st.x + st.facing * 26, y: st.y - 68, vx: st.facing * 440, vy: 28,
+          dmg: Math.floor(d.atk * (getSkillPowerPct(sk) / 100)),
+          r: 34, color: "#38bdf8", glow: "#a5f3fc", life: 1.6, trail: []
+        });
+        fx.shake(6, 0.2);
+      }
       SimPcKit.sfx.beam();
     } else if (sk.role === "STUN") {
+      attackPose = "blast";
+      attackAnimUntil = performance.now() + 340;
+      skillAnims.push({ type: "solar_flare", x: st.x, y: st.y - 38, t: 0, dur: 0.55 });
       for (const m of mobs) if (m.respawn <= 0 && Math.abs(m.x - st.x) < 280) m.stunUntil = Date.now() + 3800;
       fx.burst(st.x, st.y - 36, "#fef08a", 24, 220, 4);
       showToast("☀ Thái Dương Hạ San! Làm choáng toàn bộ quái!");
     } else if (sk.role === "HEAL") {
+      attackPose = "idle";
+      attackAnimUntil = performance.now() + 260;
+      skillAnims.push({ type: "heal_pillar", x: st.x, y: st.y, t: 0, dur: 0.7 });
       hp = Math.min(d.maxHp, hp + Math.floor(d.maxHp * 0.45));
       fx.burst(st.x, st.y - 30, "#4ade80", 18, 130, 4);
       SimPcKit.sfx.heal();
       showToast("💚 Trị Thương hồi 45% HP!");
     } else if (sk.role === "APE") {
+      attackPose = "blast";
+      attackAnimUntil = performance.now() + 450;
+      skillAnims.push({ type: "ape_transform", x: st.x, y: st.y - 40, t: 0, dur: 0.8 });
       st.apeUntil = Date.now() + 35000;
       hp = Math.floor(hp * 1.5);
       fx.shake(10, 0.35);
@@ -871,16 +968,32 @@
       }
 
       for (let i = blasts.length - 1; i >= 0; i--) {
-        const b = blasts[i]; b.x += b.vx * dt; b.life -= dt;
+        const b = blasts[i];
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 8) b.trail.shift();
+        b.x += b.vx * dt;
+        if (b.vy) b.y = Math.min(GROUND_Y - 18, b.y + b.vy * dt);
+        b.life -= dt;
         let hit = false;
         for (const mob of mobs) {
           if (mob.respawn > 0) continue;
           if (Math.hypot(mob.x - b.x, (mob.y - 32) - b.y) < b.r + (mob.isBoss ? 44 : 28)) {
             const isCrit = Math.random() * 100 < d.crit;
-            dealDamage(mob, Math.floor(b.dmg * (isCrit ? 2.0 : 1)), isCrit); hit = true; break;
+            dealDamage(mob, Math.floor(b.dmg * (isCrit ? 2.0 : 1)), isCrit);
+            skillAnims.push({
+              type: "impact_ring", x: b.x, y: b.y,
+              color: b.color, t: 0, dur: b.kind === "spirit_bomb" ? 0.5 : 0.32, maxR: b.kind === "spirit_bomb" ? 95 : 46
+            });
+            if (b.kind === "spirit_bomb") fx.shake(9, 0.3);
+            hit = true; break;
           }
         }
         if (hit || b.life <= 0) blasts.splice(i, 1);
+      }
+
+      for (let i = skillAnims.length - 1; i >= 0; i--) {
+        skillAnims[i].t += dt;
+        if (skillAnims[i].t >= skillAnims[i].dur) skillAnims.splice(i, 1);
       }
 
       if (Date.now() - lastSnapQueuedMs >= 15000) { lastSnapQueuedMs = Date.now(); queueCloudSnapshot(false); }
@@ -931,6 +1044,16 @@
       ctx.fillStyle = "#0f172a"; ctx.fillRect(mob.x - 28, mob.y - h - 10, 56, 6);
       ctx.fillStyle = Date.now() < mob.stunUntil ? "#fde047" : mob.isBoss ? "#c084fc" : "#ef4444";
       ctx.fillRect(mob.x - 28, mob.y - h - 10, 56 * Math.max(0, mob.hp / mob.maxHp), 6);
+      if (Date.now() < mob.stunUntil) {
+        ctx.save();
+        ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(mob.x, mob.y - h - 24, 16, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        const sx = mob.x + Math.cos(now * 0.012) * 16, sy = mob.y - h - 24 + Math.sin(now * 0.012) * 5;
+        ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
       drawNameplate(mob.x, mob.y - h - 16, mob.name, mob.isBoss ? "#f59e0b" : "#f8fafc");
     }
 
@@ -946,7 +1069,8 @@
       const flying = st.y < GROUND_Y - 8;
       const moving = Math.abs(input.axis().x) > 0.1 || st.auto;
       const attacking = now < attackAnimUntil;
-      const hImg = attacking ? SPRITES.hero_blast : flying ? SPRITES.hero_fly : moving ? SPRITES.hero_run : SPRITES.hero_idle;
+      const atkSprite = attackPose === "kick" ? SPRITES.hero_kick : attackPose === "punch" ? SPRITES.hero_punch : SPRITES.hero_blast;
+      const hImg = attacking ? atkSprite : flying ? SPRITES.hero_fly : moving ? SPRITES.hero_run : SPRITES.hero_idle;
       const scaleHero = Date.now() < st.apeUntil ? 1.45 : 1.0;
 
       if (charging || st.isFused || st.sm >= 15000) {
@@ -965,9 +1089,155 @@
       drawNameplate(st.x, st.y - 72 * scaleHero, st.charName, st.isFused ? "#e879f9" : "#fde047");
     }
 
-    for (const b of blasts) { ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); }
+    drawBlastsAndSkillAnims(ctx, now);
     fx.draw(ctx);
     ctx.restore();
+  }
+
+  function drawBlastsAndSkillAnims(ctx, now) {
+    for (const b of blasts) {
+      ctx.save();
+      ctx.lineCap = "round";
+      for (let i = 0; i < b.trail.length; i++) {
+        const pt = b.trail[i];
+        const ratio = (i + 1) / (b.trail.length + 1);
+        ctx.fillStyle = b.glow || b.color;
+        ctx.globalAlpha = ratio * 0.45;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, b.r * ratio * 0.85, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      const grad = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, b.r * 1.45);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.38, b.color);
+      grad.addColorStop(0.75, b.glow || b.color);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 1.45, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y, b.r * 1.25, b.r * 0.45, now * 0.015, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const a of skillAnims) {
+      const p = Math.min(1, a.t / a.dur);
+      const alpha = 1 - Math.pow(p, 1.8);
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.globalAlpha = alpha;
+
+      if (a.type === "melee_slash") {
+        ctx.translate(a.x, a.y);
+        ctx.scale(a.facing, 1);
+        const startA = a.isKick ? -0.95 : -0.75;
+        const endA = a.isKick ? 0.95 : 0.75;
+        const rad = (a.isKick ? 38 : 28) + p * 12;
+        ctx.strokeStyle = a.glow;
+        ctx.lineWidth = (a.isKick ? 12 : 9) * (1 - p * 0.5);
+        ctx.beginPath(); ctx.arc(-10, 0, rad, startA, endA); ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3.5 * (1 - p * 0.5);
+        ctx.beginPath(); ctx.arc(-8, 0, rad - 2, startA + 0.12, endA - 0.12); ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const ang = -0.5 + k * 0.34;
+          const d0 = 12 + p * 22, d1 = d0 + 14;
+          ctx.strokeStyle = a.color; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * d0, Math.sin(ang) * d0);
+          ctx.lineTo(Math.cos(ang) * d1, Math.sin(ang) * d1);
+          ctx.stroke();
+        }
+      } else if (a.type === "impact_ring") {
+        const r = 8 + p * a.maxR;
+        ctx.strokeStyle = a.color;
+        ctx.lineWidth = 5 * (1 - p) + 1;
+        ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(a.x, a.y, r * 0.65, 0, Math.PI * 2); ctx.stroke();
+      } else if (a.type === "beam_kame" || a.type === "beam_masenko") {
+        const isMasenko = a.type === "beam_masenko";
+        const cOuter = isMasenko ? "#f59e0b" : "#0ea5e9";
+        const cMid = isMasenko ? "#fde047" : "#38bdf8";
+        const reach = a.len * Math.min(1, p * 3.4);
+        const ex = a.x + a.facing * reach;
+        const w = (isMasenko ? 22 : 28) * (1 - p * 0.45);
+        ctx.strokeStyle = cOuter; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
+        ctx.strokeStyle = cMid; ctx.lineWidth = w * 0.62;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = w * 0.28;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(a.x, a.y, w * 0.72, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex, a.y, w * 0.85, 0, Math.PI * 2); ctx.fill();
+      } else if (a.type === "beam_makanko") {
+        const reach = a.len * Math.min(1, p * 3.2);
+        const ex = a.x + a.facing * reach;
+        ctx.strokeStyle = "#fde047"; ctx.lineWidth = 10 * (1 - p * 0.35);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
+        ctx.strokeStyle = "#d946ef"; ctx.lineWidth = 5;
+        ctx.beginPath();
+        const steps = 28;
+        for (let s = 0; s <= steps; s++) {
+          const sx = a.x + a.facing * (reach * s / steps);
+          const sy = a.y + Math.sin(s * 0.9 - now * 0.03) * 14;
+          if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      } else if (a.type === "solar_flare") {
+        const maxR = 210 * p + 20;
+        const grad = ctx.createRadialGradient(a.x, a.y, 4, a.x, a.y, maxR);
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.35, "rgba(254,240,138,0.85)");
+        grad.addColorStop(1, "rgba(250,204,21,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(a.x, a.y, maxR, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 3;
+        for (let r = 0; r < 12; r++) {
+          const ang = (Math.PI * 2 * r) / 12 + p * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(a.x + Math.cos(ang) * 18, a.y + Math.sin(ang) * 18);
+          ctx.lineTo(a.x + Math.cos(ang) * maxR, a.y + Math.sin(ang) * maxR);
+          ctx.stroke();
+        }
+      } else if (a.type === "heal_pillar") {
+        const g = ctx.createLinearGradient(a.x - 36, a.y, a.x + 36, a.y);
+        g.addColorStop(0, "rgba(16,185,129,0)");
+        g.addColorStop(0.5, "rgba(74,222,128,0.55)");
+        g.addColorStop(1, "rgba(16,185,129,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(a.x - 36, a.y - 160, 72, 165);
+        ctx.fillStyle = "#bbf7d0";
+        ctx.font = "bold 18px sans-serif";
+        for (let k = 0; k < 5; k++) {
+          const ox = Math.sin(p * 8 + k * 1.4) * 26;
+          const oy = -15 - ((p * 110 + k * 28) % 120);
+          ctx.fillText("+", a.x + ox - 5, a.y + oy);
+        }
+      } else if (a.type === "ape_transform") {
+        ctx.fillStyle = "rgba(254,240,138,0.85)";
+        ctx.beginPath(); ctx.arc(a.x, a.y - 80, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#f97316"; ctx.lineWidth = 6 * (1 - p);
+        ctx.beginPath(); ctx.arc(a.x, a.y, 28 + p * 120, 0, Math.PI * 2); ctx.stroke();
+      } else if (a.type === "self_destruct") {
+        const r = 20 + p * a.maxR;
+        const grad = ctx.createRadialGradient(a.x, a.y, 4, a.x, a.y, r);
+        grad.addColorStop(0, "rgba(255,255,255,0.95)");
+        grad.addColorStop(0.45, "rgba(251,191,36,0.65)");
+        grad.addColorStop(0.8, "rgba(239,68,68,0.4)");
+        grad.addColorStop(1, "rgba(239,68,68,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 6 * (1 - p);
+        ctx.beginPath(); ctx.arc(a.x, a.y, r * 0.92, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   SimPcKit.cloud.initSessionOverlay({

@@ -12,8 +12,8 @@ android {
         applicationId = "com.simpc.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 15
-        versionName = "4.2.0"
+        versionCode = 16
+        versionName = "4.2.1"
 
         buildConfigField("String", "SUPABASE_URL", "\"https://pnlueiixjctfykbyrvfs.supabase.co\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_LAcsglPSHdRIGkTzMnvj7w_7LLjSyuN\"")
