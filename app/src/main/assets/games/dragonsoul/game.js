@@ -45,10 +45,15 @@
       { code: "SK-TD-06", name: "Khiên Năng Lượng",      reqSm: 150000, cost: 120000, role: "SHIELD",   ki: 140, cd: 15.0, pct1: 0,   pct7: 0   }
     ],
     namek: [
-      { code: "SK-NM-01", name: "Demon",             reqSm: 0,      cost: 0,      role: "MELEE",  ki: 4,   cd: 0.28, pct1: 100, pct7: 185 },
-      { code: "SK-NM-02", name: "Masenko",           reqSm: 5000,   cost: 5000,   role: "BEAM",   ki: 20,  cd: 0.65, pct1: 145, pct7: 295 },
-      { code: "SK-NM-03", name: "Trị Thương",        reqSm: 25000,  cost: 20000,  role: "HEAL",   ki: 75,  cd: 8.0,  pct1: 25,  pct7: 60  },
-      { code: "SK-NM-04", name: "Makankosappo",      reqSm: 200000, cost: 200000, role: "NUKE",   ki: 160, cd: 12.0, pct1: 360, pct7: 760 }
+      { code: "SK-NM-01", name: "Demon",             reqSm: 0,      cost: 0,      role: "MELEE",   ki: 4,   cd: 0.28, pct1: 100, pct7: 185 },
+      { code: "SK-NM-02", name: "Masenko",           reqSm: 5000,   cost: 5000,   role: "BEAM",    ki: 20,  cd: 0.65, pct1: 145, pct7: 295 },
+      { code: "SK-NM-03", name: "Trị Thương",        reqSm: 25000,  cost: 20000,  role: "HEAL",    ki: 75,  cd: 8.0,  pct1: 25,  pct7: 60  },
+      { code: "SK-NM-04", name: "Makankosappo",      reqSm: 200000, cost: 200000, role: "NUKE",    ki: 160, cd: 12.0, pct1: 360, pct7: 760 },
+      { code: "SK-NM-05", name: "Đẻ Trứng",          reqSm: 60000,  cost: 45000,  role: "EGG",     ki: 95,  cd: 18.0, pct1: 40,  pct7: 95  },
+      { code: "SK-NM-06", name: "Liên Hoàn",         reqSm: 120000, cost: 90000,  role: "BARRAGE", ki: 130, cd: 9.0,  pct1: 280, pct7: 580 },
+      { code: "SK-NM-07", name: "Sô Cô La",          reqSm: 300000, cost: 240000, role: "CHOCO",   ki: 120, cd: 13.0, pct1: 90,  pct7: 190 },
+      { code: "SK-NM-08", name: "Khiên Năng Lượng",  reqSm: 150000, cost: 120000, role: "SHIELD",  ki: 140, cd: 15.0, pct1: 0,   pct7: 0   },
+      { code: "SK-NM-09", name: "Ma Phong Ba",       reqSm: 600000, cost: 480000, role: "MAFUBA",  ki: 220, cd: 17.0, pct1: 450, pct7: 920 }
     ],
     saiyan: [
       { code: "SK-XD-01", name: "Galick",                reqSm: 0,      cost: 0,      role: "MELEE",   ki: 5,   cd: 0.28, pct1: 108, pct7: 205 },
@@ -120,6 +125,9 @@
     nro_lonloi: "assets/nro_lonloi.png", nro_quybay: "assets/nro_quybay.png",
     nro_tree: "assets/nro_tree.png", nro_palm: "assets/nro_palm.png",
     nro_bamboo: "assets/nro_bamboo.png", nro_tiles: "assets/nro_tiles.png",
+    nro_player_earth: "assets/nro_player_earth.png",
+    nro_player_namek: "assets/nro_player_namek.png",
+    nro_player_saiyan: "assets/nro_player_saiyan.png",
     mob_dino: "assets/mob_dino.png", mob_ape: "assets/mob_ape.png",
     mob_golem: "assets/mob_golem.png", boss_cosmic: "assets/boss_cosmic.png"
   }).then((imgs) => Object.assign(SPRITES, imgs));
@@ -151,7 +159,7 @@
   let charging = false, modalOpen = false, gameReady = false, lowPerf = false;
   let pendingKills = 0, pendingBossKills = 0, lastRewardFlushMs = Date.now(), lastSnapQueuedMs = Date.now();
   const cd = { sk1: 0, sk2: 0, sk3: 0, sk4: 0, sk5: 0, sk6: 0, sk7: 0, sk8: 0, sk9: 0 };
-  let attackAnimUntil = 0, attackPose = "punch", meleeCombo = 0, dragonAnimStart = 0, heroHiddenUntil = 0, shieldFlashUntil = 0, shieldWasActive = false;
+  let attackAnimUntil = 0, attackPose = "punch", meleeCombo = 0, dragonAnimStart = 0, heroHiddenUntil = 0, shieldFlashUntil = 0, shieldWasActive = false, namekMinionUntil = 0, namekMinionAtkTimer = 0;
   const WORLD_W = 1600, GROUND_Y = 330, TREE_X = 115, NPC_X = 240;
 
   function curMapObj() { return MAPS.find((m) => m.code === st.mapCode) || MAPS[1]; }
@@ -290,7 +298,13 @@
           .replace("Dịch Chuyển Tức Thời", "DịchCh")
           .replace("Khiên Năng Lượng", "Khiên")
           .replace("Tái Tạo Năng Lượng", "TáiTạo")
-          .replace("Cađíc Liên Hoàn Chưởng", "Cađíc");
+          .replace("Cađíc Liên Hoàn Chưởng", "Cađíc")
+          .replace("Trị Thương", "TrịThg")
+          .replace("Makankosappo", "Makanko")
+          .replace("Đẻ Trứng", "ĐẻTrứng")
+          .replace("Liên Hoàn", "LiênHoàn")
+          .replace("Sô Cô La", "SôCôLa")
+          .replace("Ma Phong Ba", "MaPhong");
         el.textContent = short.split(" ")[0];
       }
     });
@@ -326,6 +340,17 @@
     autoBtn.textContent = st.auto ? "🤖 AUTO: BẬT" : "🤖 AUTO [Q]";
     autoBtn.classList.toggle("active", st.auto);
     document.getElementById("dbRow").innerHTML = st.dragonBalls.map((c, idx) => `<span class="db-dot ${c > 0 ? "owned" : ""}">${c > 0 ? (idx + 1) : ""}</span>`).join("");
+    const btnIds = ["skPunch", "skBlast", "skSpec1", "skSpec2", "skSpec3", "skSpec4", "skSpec5", "skSpec6", "skSpec7"];
+    for (let i = 0; i < 9; i++) {
+      const rem = cd[`sk${i + 1}`] || 0;
+      const mask = document.getElementById(`cd${i + 1}`);
+      const btn = document.getElementById(btnIds[i]);
+      if (mask) {
+        if (rem > 0.05) { mask.style.display = "flex"; mask.textContent = `${rem >= 10 ? Math.ceil(rem) : rem.toFixed(1)}s`; }
+        else { mask.style.display = "none"; }
+      }
+      if (btn) btn.classList.toggle("on-cd", rem > 0.05);
+    }
   }
 
   function spawnMobs() {
@@ -575,6 +600,41 @@
       skillAnims.push({ type: "shield_activate", x: st.x, y: st.y - 34, t: 0, dur: 0.45 });
       SimPcKit.sfx.heal();
       showToast(`🛡 Khiên Năng Lượng (${((5000 + lv * 600) / 1000).toFixed(1)}s)!`);
+    } else if (sk.role === "EGG") {
+      attackPose = "blast";
+      attackAnimUntil = performance.now() + 450;
+      namekMinionUntil = Date.now() + 25000;
+      skillAnims.push({ type: "egg_hatch", x: st.x + st.facing * 44, y: st.y, t: 0, dur: 0.72 });
+      SimPcKit.sfx.heal();
+      showToast("🥚 Đẻ Trứng! Lính Namếc hỗ trợ chiến đấu 25s!");
+    } else if (sk.role === "CHOCO") {
+      attackPose = "blast";
+      attackAnimUntil = performance.now() + 460;
+      const tgt = (selectedMob && selectedMob.respawn <= 0) ? selectedMob : mobs.filter((m) => m.respawn <= 0).sort((a, b) => Math.abs(a.x - st.x) - Math.abs(b.x - st.x))[0];
+      if (tgt) {
+        st.facing = Math.sign(tgt.x - st.x) || st.facing;
+        tgt.chocoUntil = Date.now() + 5000;
+        tgt.stunUntil = Date.now() + 5000;
+        dealDamage(tgt, Math.floor(d.atk * (getSkillPowerPct(sk) / 100)), false);
+        skillAnims.push({ type: "choco_ray", x: st.x + st.facing * 26, y: st.y - 34, tx: tgt.x, ty: tgt.y - 30, t: 0, dur: 0.55 });
+        fx.floatText(tgt.x, tgt.y - 84, "🍫 SÔ CÔ LA 5s!", "#f472b6", 12);
+      }
+      SimPcKit.sfx.beam();
+    } else if (sk.role === "MAFUBA") {
+      attackPose = "blast";
+      attackAnimUntil = performance.now() + 620;
+      const tgt = (selectedMob && selectedMob.respawn <= 0) ? selectedMob : mobs.filter((m) => m.respawn <= 0).sort((a, b) => Math.abs(a.x - st.x) - Math.abs(b.x - st.x))[0];
+      if (tgt) {
+        st.facing = Math.sign(tgt.x - st.x) || st.facing;
+        tgt.mafubaUntil = Date.now() + 6000;
+        tgt.stunUntil = Date.now() + 6000;
+        const crit = Math.random() * 100 < d.crit;
+        dealDamage(tgt, Math.floor(d.atk * (getSkillPowerPct(sk) / 100) * (crit ? 2 : 1)), crit);
+        skillAnims.push({ type: "mafuba_vortex", x: st.x + st.facing * 32, y: st.y, tx: tgt.x, ty: tgt.y, t: 0, dur: 0.85 });
+        fx.floatText(tgt.x, tgt.y - 86, "🌀 PHONG ẤN 6s!", "#4ade80", 12);
+      }
+      fx.shake(8, 0.3);
+      SimPcKit.sfx.beam();
     } else if (sk.role === "BEAM") {
       attackPose = "blast";
       attackAnimUntil = performance.now() + 560;
@@ -668,6 +728,7 @@
       fx.shake(10, 0.35);
       showToast("🦍 Biến Khỉ Khổng Lồ! +55% Sức Đánh & Máu!");
     }
+    syncHud();
   }
 
   async function useBean() {
@@ -1169,6 +1230,64 @@
     ctx.restore();
   }
 
+  function drawNroPlayer(ctx, planet, x, y, facing, scale, state, now) {
+    let img = SPRITES.hero_idle;
+    if (state === "run") img = SPRITES.hero_run;
+    else if (state === "fly") img = SPRITES.hero_fly;
+    else if (state === "punch") img = SPRITES.hero_punch || SPRITES.hero_blast;
+    else if (state === "kick") img = SPRITES.hero_kick || SPRITES.hero_blast;
+    else if (state === "blast") img = SPRITES.hero_blast;
+
+    const w = 70 * scale, h = 70 * scale;
+    let ox = 0, oy = 0, rot = 0, sx = 1, sy = 1;
+    if (state === "idle") {
+      sy = 1 + Math.sin(now * 0.005) * 0.03;
+      sx = 1 - Math.sin(now * 0.005) * 0.02;
+    } else if (state === "run") {
+      oy = -Math.abs(Math.sin(now * 0.018)) * 6;
+      rot = 0.14;
+      sy = 1 + Math.sin(now * 0.036) * 0.05;
+      sx = 1 - Math.sin(now * 0.036) * 0.04;
+    } else if (state === "fly") {
+      oy = Math.sin(now * 0.009) * 5;
+      rot = 0.18;
+    } else if (state === "punch" || state === "kick") {
+      ox = 6 * scale;
+      rot = state === "kick" ? -0.06 : 0.08;
+      sx = 1.05; sy = 0.96;
+    } else if (state === "blast") {
+      rot = -0.05;
+      sx = 1.04;
+    }
+
+    const filter = planet === "namek"
+      ? "hue-rotate(92deg) saturate(1.18)"
+      : planet === "saiyan"
+        ? "hue-rotate(205deg) saturate(1.2)"
+        : "none";
+
+    ctx.save();
+    ctx.translate(x, y + oy);
+    if (facing < 0) ctx.scale(-1, 1);
+    ctx.translate(ox, 0);
+    ctx.rotate(rot);
+    ctx.scale(sx, sy);
+    ctx.filter = filter;
+    if (img && img.complete && img.naturalWidth > 0) {
+      // Motion afterimage on punch/kick/run
+      if (state === "punch" || state === "kick") {
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        ctx.drawImage(img, -w / 2 - 12, -h, w, h);
+        ctx.restore();
+      }
+      ctx.drawImage(img, -w / 2, -h, w, h);
+    } else {
+      ctx.fillStyle = "#f97316"; ctx.fillRect(-w / 3, -h, (w * 2) / 3, h);
+    }
+    ctx.restore();
+  }
+
   function drawNameplate(x, y, label, color = "#facc15") {
     ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
     ctx.strokeStyle = "#000"; ctx.lineWidth = 3; ctx.strokeText(label, x, y);
@@ -1272,6 +1391,19 @@
         }
       }
 
+      // Namek Hatched Minion AI
+      if (Date.now() < namekMinionUntil) {
+        namekMinionAtkTimer -= dt;
+        if (namekMinionAtkTimer <= 0) {
+          const tgt = mobs.filter((x) => x.respawn <= 0 && Math.abs(x.x - st.x) < 280)[0];
+          if (tgt) {
+            namekMinionAtkTimer = 1.0;
+            dealDamage(tgt, Math.max(18, Math.floor(d.atk * 0.45)), false, true);
+            skillAnims.push({ type: "impact_ring", x: tgt.x, y: tgt.y - 28, color: "#4ade80", t: 0, dur: 0.25, maxR: 28 });
+          }
+        }
+      }
+
       // Disciple AI (when not fused & not HOME)
       if (st.hasDisciple && !st.isFused && st.discipleAi !== "HOME" && st.discipleStamina > 0) {
         discipleAtkTimer -= dt;
@@ -1341,7 +1473,8 @@
       }
 
       if (Date.now() - lastSnapQueuedMs >= 15000) { lastSnapQueuedMs = Date.now(); queueCloudSnapshot(false); }
-      if (Math.random() < 0.25) syncHud();
+      const anyCd = Object.values(cd).some((v) => v > 0);
+      if (anyCd || Math.random() < 0.25) syncHud();
     }
 
     fx.update(dt);
@@ -1430,7 +1563,23 @@
       ctx.fillStyle = "rgba(0,0,0,0.35)";
       ctx.beginPath(); ctx.ellipse(mob.x, mob.y + 2, w * 0.34, 7, 0, 0, Math.PI * 2); ctx.fill();
       if (mob.hitFlash > 0) ctx.filter = "brightness(1.8)";
-      drawSprite(SPRITES[mob.spriteKey], mob.x, mob.y + 4, w, h, mob.facing, Math.sin(now * 0.006 + mob.homeX) * 2.5);
+      if (Date.now() < (mob.chocoUntil || 0)) {
+        // Chocolate Bar transformation!
+        ctx.save();
+        ctx.fillStyle = "#78350f"; ctx.fillRect(mob.x - 16, mob.y - 46, 32, 46);
+        ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2; ctx.strokeRect(mob.x - 16, mob.y - 46, 32, 46);
+        ctx.fillStyle = "#dc2626"; ctx.fillRect(mob.x - 16, mob.y - 24, 32, 24);
+        ctx.restore();
+      } else if (Date.now() < (mob.mafubaUntil || 0)) {
+        // Mafuba Sealed Jar!
+        ctx.save();
+        ctx.fillStyle = "#cbd5e1"; ctx.fillRect(mob.x - 12, mob.y - 34, 24, 34);
+        ctx.fillStyle = "#16a34a"; ctx.fillRect(mob.x - 14, mob.y - 38, 28, 6);
+        ctx.fillStyle = "#fef08a"; ctx.fillRect(mob.x - 4, mob.y - 26, 8, 16);
+        ctx.restore();
+      } else {
+        drawSprite(SPRITES[mob.spriteKey], mob.x, mob.y + 4, w, h, mob.facing, Math.sin(now * 0.006 + mob.homeX) * 2.5);
+      }
       ctx.filter = "none";
       ctx.fillStyle = "#0f172a"; ctx.fillRect(mob.x - 28, mob.y - h - 10, 56, 6);
       ctx.fillStyle = Date.now() < mob.stunUntil ? "#fde047" : mob.isBoss ? "#c084fc" : "#ef4444";
@@ -1462,11 +1611,17 @@
       drawNameplate(mob.x, mob.y - h - 16, mob.name, mob.isBoss ? "#f59e0b" : "#f8fafc");
     }
 
+    if (Date.now() < namekMinionUntil) {
+      const mx = st.x + st.facing * 44;
+      drawNroPlayer(ctx, "namek", mx, GROUND_Y + 2, st.facing, 0.72, "run", now);
+      drawNameplate(mx, GROUND_Y - 48, "Lính Namếc", "#4ade80");
+    }
+
     if (st.created && st.hasDisciple && !st.isFused && st.discipleAi !== "HOME") {
       const dxPos = st.x - st.facing * 52;
       ctx.fillStyle = "rgba(0,0,0,0.35)";
       ctx.beginPath(); ctx.ellipse(dxPos, GROUND_Y + 2, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
-      drawSprite(SPRITES.hero_run, dxPos, GROUND_Y + 3, 50, 50, st.facing, Math.sin(now * 0.01) * 2);
+      drawNroPlayer(ctx, st.planet, dxPos, GROUND_Y + 3, st.facing, 0.78, "idle", now);
       drawNameplate(dxPos, GROUND_Y - 54, "Đệ tử", "#38bdf8");
     }
 
@@ -1494,20 +1649,11 @@
 
         if (Date.now() < st.apeUntil && SPRITES.mob_ape && SPRITES.mob_ape.complete && SPRITES.mob_ape.naturalWidth > 0) {
           drawSprite(SPRITES.mob_ape, st.x, st.y + 4, 88 * scaleHero, 88 * scaleHero, st.facing, Math.sin(now * 0.008) * 2);
-        } else if (attacking && attackPose === "dragon10" && SPRITES.hero_dragon_10f && SPRITES.hero_dragon_10f.complete && SPRITES.hero_dragon_10f.naturalWidth > 0) {
-          const frame = Math.min(9, Math.max(0, Math.floor(((now - dragonAnimStart) / 340) * 10)));
-          const fw = SPRITES.hero_dragon_10f.naturalWidth / 10;
-          const fh = SPRITES.hero_dragon_10f.naturalHeight;
-          const dw = 74 * scaleHero, dh = 74 * scaleHero;
-          ctx.save();
-          ctx.translate(st.x, st.y + 4);
-          if (st.facing < 0) ctx.scale(-1, 1);
-          ctx.drawImage(SPRITES.hero_dragon_10f, frame * fw, 0, fw, fh, -dw / 2, -dh, dw, dh);
-          ctx.restore();
         } else {
-          const atkSprite = attackPose === "kick" ? SPRITES.hero_kick : attackPose === "punch" ? SPRITES.hero_punch : SPRITES.hero_blast;
-          const hImg = attacking ? atkSprite : flying ? SPRITES.hero_fly : moving ? SPRITES.hero_run : SPRITES.hero_idle;
-          drawSprite(hImg, st.x, st.y + 4, 70 * scaleHero, 70 * scaleHero, st.facing, Math.sin(now * 0.008) * 2);
+          const animState = attacking
+            ? (attackPose === "kick" ? "kick" : attackPose === "punch" ? "punch" : "blast")
+            : flying ? "fly" : moving ? "run" : "idle";
+          drawNroPlayer(ctx, st.planet, st.x, st.y + 4, st.facing, scaleHero, animState, now);
         }
 
         if (shieldOn) {
@@ -1778,6 +1924,27 @@
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 8 * (1 - p * 0.5);
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, a.y); ctx.stroke();
+      } else if (a.type === "egg_hatch") {
+        ctx.fillStyle = "#ecfdf5";
+        ctx.beginPath(); ctx.ellipse(a.x, a.y - 18, 16, 22, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = "#86efac";
+        ctx.beginPath(); ctx.arc(a.x, a.y - 18, 18 + p * 36, 0, Math.PI * 2); ctx.stroke();
+      } else if (a.type === "choco_ray") {
+        ctx.strokeStyle = "#f472b6"; ctx.lineWidth = 8 * (1 - p * 0.4);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.tx, a.ty); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.tx, a.ty); ctx.stroke();
+        ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.arc(a.tx, a.ty, 18 + p * 22, 0, Math.PI * 2); ctx.fill();
+      } else if (a.type === "mafuba_vortex") {
+        ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 4;
+        for (let r = 0; r < 5; r++) {
+          const vy = a.ty - 14 - r * 22;
+          const vr = 14 + r * 8;
+          ctx.beginPath(); ctx.ellipse(a.tx, vy, vr, 6, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.strokeStyle = "#86efac"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y - 34); ctx.lineTo(a.tx, a.ty - 40); ctx.stroke();
       } else if (a.type === "shield_activate" || a.type === "shield_shatter") {
         const isShatter = a.type === "shield_shatter";
         ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 3;

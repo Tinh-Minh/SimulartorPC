@@ -78,6 +78,14 @@
     }
     .nro-skill-slot.sel { border-color: #4ade80; box-shadow: 0 0 10px #4ade80; }
     .nro-skill-slot:active { transform: scale(0.93); }
+    .nro-skill-slot.on-cd { opacity: 0.72; }
+    .cd-mask {
+      position: absolute; inset: 0; border-radius: 9px;
+      background: rgba(2,6,23,0.76);
+      display: none; align-items: center; justify-content: center;
+      color: #fde047; font-size: 11px; font-weight: 900; font-family: monospace;
+      pointer-events: none;
+    }
     .nro-skill-key { font-size: 8px; color: #fde047; font-family: monospace; }
     .nro-bean-circle {
       position: absolute; right: 14px; bottom: 12px;
@@ -167,15 +175,15 @@
 
   <!-- NRO Bottom-Left Skill Slots (up to 9 Class Skills + Tụ KI) -->
   <div class="nro-skill-bar">
-    <button class="nro-skill-slot sel" id="skPunch"><span style="font-size:14px">👊</span><span id="sk1Lbl">Dragon</span><span class="nro-skill-key">[J/1]</span></button>
-    <button class="nro-skill-slot" id="skBlast"><span style="font-size:14px">🌀</span><span id="sk2Lbl">Kame</span><span class="nro-skill-key">[K/2]</span></button>
-    <button class="nro-skill-slot" id="skSpec1"><span style="font-size:14px">☀</span><span id="sk3Lbl">Thái</span><span class="nro-skill-key">[L/3]</span></button>
-    <button class="nro-skill-slot" id="skSpec2"><span style="font-size:14px">🔥</span><span id="sk4Lbl">Kaioken</span><span class="nro-skill-key">[U/4]</span></button>
-    <button class="nro-skill-slot" id="skSpec3"><span style="font-size:14px">🌐</span><span id="sk5Lbl">KênhKhi</span><span class="nro-skill-key">[I/5]</span></button>
-    <button class="nro-skill-slot" id="skSpec4"><span style="font-size:14px">⚡</span><span id="sk6Lbl">DịchCh</span><span class="nro-skill-key">[O/6]</span></button>
-    <button class="nro-skill-slot" id="skSpec5"><span style="font-size:14px">🛡</span><span id="sk7Lbl">Khiên</span><span class="nro-skill-key">[P/7]</span></button>
-    <button class="nro-skill-slot" id="skSpec6" style="display:none"><span style="font-size:14px">💠</span><span id="sk8Lbl">S8</span><span class="nro-skill-key">[Y/8]</span></button>
-    <button class="nro-skill-slot" id="skSpec7" style="display:none"><span style="font-size:14px">💥</span><span id="sk9Lbl">S9</span><span class="nro-skill-key">[H/9]</span></button>
+    <button class="nro-skill-slot sel" id="skPunch"><span style="font-size:14px">👊</span><span id="sk1Lbl">Dragon</span><span class="nro-skill-key">[J/1]</span><span class="cd-mask" id="cd1"></span></button>
+    <button class="nro-skill-slot" id="skBlast"><span style="font-size:14px">🌀</span><span id="sk2Lbl">Kame</span><span class="nro-skill-key">[K/2]</span><span class="cd-mask" id="cd2"></span></button>
+    <button class="nro-skill-slot" id="skSpec1"><span style="font-size:14px">☀</span><span id="sk3Lbl">Thái</span><span class="nro-skill-key">[L/3]</span><span class="cd-mask" id="cd3"></span></button>
+    <button class="nro-skill-slot" id="skSpec2"><span style="font-size:14px">🔥</span><span id="sk4Lbl">Kaioken</span><span class="nro-skill-key">[U/4]</span><span class="cd-mask" id="cd4"></span></button>
+    <button class="nro-skill-slot" id="skSpec3"><span style="font-size:14px">🌐</span><span id="sk5Lbl">KênhKhi</span><span class="nro-skill-key">[I/5]</span><span class="cd-mask" id="cd5"></span></button>
+    <button class="nro-skill-slot" id="skSpec4"><span style="font-size:14px">⚡</span><span id="sk6Lbl">DịchCh</span><span class="nro-skill-key">[O/6]</span><span class="cd-mask" id="cd6"></span></button>
+    <button class="nro-skill-slot" id="skSpec5"><span style="font-size:14px">🛡</span><span id="sk7Lbl">Khiên</span><span class="nro-skill-key">[P/7]</span><span class="cd-mask" id="cd7"></span></button>
+    <button class="nro-skill-slot" id="skSpec6" style="display:none"><span style="font-size:14px">💠</span><span id="sk8Lbl">S8</span><span class="nro-skill-key">[Y/8]</span><span class="cd-mask" id="cd8"></span></button>
+    <button class="nro-skill-slot" id="skSpec7" style="display:none"><span style="font-size:14px">💥</span><span id="sk9Lbl">S9</span><span class="nro-skill-key">[H/9]</span><span class="cd-mask" id="cd9"></span></button>
     <button class="nro-skill-slot" id="skCharge"><span style="font-size:14px">💠</span><span>Tụ KI</span><span class="nro-skill-key">[R]</span></button>
   </div>
 

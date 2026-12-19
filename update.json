@@ -1,15 +1,14 @@
 {
-  "versionCode": 18,
-  "versionName": "4.4.0",
-  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.4.0-release.apk",
-  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.4.0-release.apk",
-  "sha256": "56750FCD42661F4E2E989D8B79D52439B484AABF1C6B4F1A7F760C773F097888",
-  "sizeBytes": 14873304,
+  "versionCode": 19,
+  "versionName": "4.5.0",
+  "apkUrl": "https://raw.githubusercontent.com/Tinh-Minh/SimulartorPC/main/dist/SimPC-v4.5.0-release.apk",
+  "fallbackApkUrl": "https://tinh-minh.github.io/SimulartorPC/dist/SimPC-v4.5.0-release.apk",
+  "sha256": "45D28AE7F432A42CD229AA7BDF28B5DBB7F8DC96C643FF9B43F4D399FD192FBF",
+  "sizeBytes": 14913888,
   "changelog": [
-    "SimPC v4.4.0 — Nâng cấp Dragon Soul chuẩn chất NRO thật từ G:\\SRC_NRO + Fix toàn bộ Túi đồ/Trang bị + 9 Skill Xayda:",
-    "Sprite thật từ NRO: Mộc Nhân, Khủng Long, Lợn Lòi, Quỷ Bay, Cây Đậu Thần, Cây Dừa, Rừng Tre, nền cỏ tile & NPC đứng trực tiếp trong map",
-    "Bổ sung bục nhảy cao, bay lơ lửng trên không (Khinh công), cổng chuyển map 2 đầu, chạm quái chọn mục tiêu + tự lao tới đánh & rơi vàng/đậu/Ngọc Rồng xuống đất để nhặt",
-    "Sửa triệt để lỗi Mặc/Tháo trang bị 6+1 ô, Cất/Rút Rương hiển thị tên thật & dùng vật phẩm (Đậu Thần, Bùa x2, Porata, Ngọc Rồng) trực tiếp trong Túi",
-    "Đủ 9 Skill Xayda với animation riêng: Đấm Galick, Antomic, Tái Tạo Năng Lượng, Biến Khỉ Khổng Lồ, Tự Phát Nổ, Huýt Sáo (+35% HP), Trói (bất động 4s), Khiên Năng Lượng & Cađíc Liên Hoàn Chưởng"
+    "SimPC v4.5.0 — Thống nhất animation nhân vật 3 hành tinh + Cooldown HUD + Đủ 9 Skill Namếc:",
+    "Giữ nguyên 1 nhân vật full-body đồng bộ (không bị đổi sang nhân vật khác khi đấm/đá/chưởng), bổ sung chuyển động thở, bước chạy, bay, lao đấm & bóng mờ cho cả 3 tộc Trái Đất / Namếc / Xayda",
+    "Hiển thị lớp phủ tối & số giây đếm ngược Cooldown trực tiếp trên cả 9 ô chiêu thức",
+    "Đủ 9 Skill Namếc: Đấm Demon, Masenko, Trị Thương, Makankosappo, Đẻ Trứng (sinh lính Namếc 25s), Liên Hoàn, Sô Cô La (biến quái thành kẹo 5s), Khiên Năng Lượng & Ma Phong Ba (phong ấn bình 6s)"
   ]
 }
